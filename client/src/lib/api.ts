@@ -37,11 +37,12 @@ export const api = {
   createCampaign: (data: any) => fetchAPI("/api/campaigns", { method: "POST", body: JSON.stringify(data) }),
 
   // Applications
-  apply: (campaignId: string) => fetchAPI("/api/applications", { method: "POST", body: JSON.stringify({ campaignId }) }),
+  apply: (data: { campaignId: string; message?: string }) => fetchAPI("/api/applications", { method: "POST", body: JSON.stringify(data) }),
   getMyApplications: () => fetchAPI("/api/applications/me"),
   getCampaignApplications: (campaignId: string) => fetchAPI(`/api/applications/campaign/${campaignId}`),
   updateApplicationStatus: (id: string, status: string) =>
     fetchAPI(`/api/applications/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  getUserCampaigns: (userId: string) => fetchAPI(`/api/campaigns/user/${userId}`),
 
   // Messages
   getConversations: () => fetchAPI("/api/messages/conversations"),

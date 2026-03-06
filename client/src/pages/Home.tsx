@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Filter, Star, Heart, Share2, Tag } from "lucide-react";
+import { Filter, Star, Heart, Share2, Tag, X, Send } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,6 +39,8 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeFilter, setActiveFilter] = useState("Wszystkie");
+  const [applyModal, setApplyModal] = useState<{ campaignId: string; brandName: string } | null>(null);
+  const [applyMessage, setApplyMessage] = useState("");
 
   const filters = ["Wszystkie", "Płatne", "Barter", "Gaming", "Moda"];
 
@@ -61,9 +63,11 @@ export default function Home() {
   });
 
   const applyMutation = useMutation({
-    mutationFn: (campaignId: string) => api.apply(campaignId),
+    mutationFn: (data: { campaignId: string; message?: string }) => api.apply(data),
     onSuccess: () => {
       toast({ title: "Zgłoszono!", description: "Twoja aplikacja została wysłana." });
+      setApplyModal(null);
+      setApplyMessage("");
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
@@ -72,6 +76,16 @@ export default function Home() {
     mutationFn: (campaignId: string) => api.toggleFavorite(campaignId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["favorites"] }),
   });
+
+  const handleApplyClick = (campaignId: string, brandName: string) => {
+    setApplyModal({ campaignId, brandName });
+    setApplyMessage("");
+  };
+
+  const handleApplySubmit = () => {
+    if (!applyModal) return;
+    applyMutation.mutate({ campaignId: applyModal.campaignId, message: applyMessage || undefined });
+  };
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
@@ -96,6 +110,7 @@ export default function Home() {
             <button
               key={filter}
               onClick={() => setActiveFilter(filter)}
+              data-testid={`filter-${filter}`}
               className={`snap-start whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 activeFilter === filter ? "bg-gray-900 text-white shadow-md" : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
               }`}
@@ -138,12 +153,12 @@ export default function Home() {
                   </div>
                   <p className="text-xs text-gray-500 font-medium">{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
                 </div>
-                <button onClick={() => favMutation.mutate(offer.id)} className="text-gray-400 hover:text-red-500 transition-colors">
+                <button onClick={() => favMutation.mutate(offer.id)} className="text-gray-400 hover:text-red-500 transition-colors" data-testid={`fav-btn-${offer.id}`}>
                   <Heart className={`w-6 h-6 ${favoritesData.includes(offer.id) ? 'text-red-500 fill-red-500' : ''}`} />
                 </button>
               </div>
 
-              <div>
+              <div className="cursor-pointer" onClick={() => setLocation(`/campaign/${offer.id}`)}>
                 <h2 className="text-lg font-bold text-gray-900 mb-2 leading-snug">{offer.title}</h2>
                 <p className="text-sm text-gray-600 line-clamp-3 leading-relaxed">{offer.description}</p>
               </div>
@@ -172,13 +187,18 @@ export default function Home() {
 
               <div className="flex items-center gap-3 pt-1">
                 <button
-                  onClick={() => applyMutation.mutate(offer.id)}
+                  onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
                   disabled={applyMutation.isPending || user?.role === 'brand'}
+                  data-testid={`apply-btn-${offer.id}`}
                   className="flex-1 bg-primary text-white font-semibold py-3.5 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 disabled:opacity-50"
                 >
                   {user?.role === 'brand' ? 'Jesteś marką' : 'Aplikuj do projektu'}
                 </button>
-                <button className="w-12 h-12 flex items-center justify-center bg-gray-50 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-100 transition-colors">
+                <button
+                  onClick={() => setLocation(`/campaign/${offer.id}`)}
+                  data-testid={`details-btn-${offer.id}`}
+                  className="w-12 h-12 flex items-center justify-center bg-gray-50 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-100 transition-colors"
+                >
                   <Share2 className="w-5 h-5" />
                 </button>
               </div>
@@ -186,6 +206,57 @@ export default function Home() {
           ))
         )}
       </div>
+
+      <AnimatePresence>
+        {applyModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-end justify-center"
+            onClick={() => setApplyModal(null)}
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-t-3xl w-full max-w-[430px] p-6 pb-8"
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-xl font-bold text-gray-900">Aplikuj do projektu</h3>
+                <button onClick={() => setApplyModal(null)} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center" data-testid="close-apply-modal">
+                  <X className="w-4 h-4 text-gray-600" />
+                </button>
+              </div>
+
+              <p className="text-sm text-gray-500 mb-4">
+                Napisz wiadomość do <span className="font-semibold text-gray-700">{applyModal.brandName}</span> — zostanie wysłana automatycznie.
+              </p>
+
+              <textarea
+                value={applyMessage}
+                onChange={(e) => setApplyMessage(e.target.value.slice(0, 500))}
+                placeholder="Cześć! Chciałbym/Chciałabym wziąć udział w tym projekcie, ponieważ..."
+                data-testid="apply-message-input"
+                className="w-full min-h-[120px] bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+              />
+              <div className="text-right text-xs text-gray-400 mt-1 mb-4">{applyMessage.length}/500</div>
+
+              <button
+                onClick={handleApplySubmit}
+                disabled={applyMutation.isPending}
+                data-testid="submit-apply-btn"
+                className="w-full bg-primary text-white font-semibold py-4 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Send className="w-5 h-5" />
+                {applyMutation.isPending ? "Wysyłanie..." : "Wyślij zgłoszenie"}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <BottomNav />
     </div>

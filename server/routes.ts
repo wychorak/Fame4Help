@@ -158,6 +158,16 @@ export async function registerRoutes(
     })));
   });
 
+  app.get("/api/campaigns/brand/me", requireAuth, async (req, res) => {
+    const result = await storage.getCampaignsByBrand(req.session.userId!);
+    res.json(convertKeys(result));
+  });
+
+  app.get("/api/campaigns/user/:userId", async (req, res) => {
+    const result = await storage.getCampaignsByBrand(req.params.userId);
+    res.json(convertKeys(result));
+  });
+
   app.get("/api/campaigns/:id", async (req, res) => {
     const campaign = await storage.getCampaign(req.params.id);
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
@@ -187,17 +197,24 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/campaigns/brand/me", requireAuth, async (req, res) => {
-    const result = await storage.getCampaignsByBrand(req.session.userId!);
-    res.json(convertKeys(result));
-  });
-
   // ============ APPLICATIONS ============
   app.post("/api/applications", requireAuth, async (req, res) => {
     try {
-      const { campaignId } = req.body;
+      const { campaignId, message } = req.body;
       if (!campaignId) return res.status(400).json({ message: "campaignId required" });
       const app = await storage.createApplication({ campaignId, influencerId: req.session.userId! });
+
+      if (message && message.trim()) {
+        const campaign = await storage.getCampaign(campaignId);
+        if (campaign) {
+          await storage.createMessage({
+            senderId: req.session.userId!,
+            receiverId: campaign.brand_id,
+            text: message.trim(),
+          });
+        }
+      }
+
       res.status(201).json(convertKeys(app));
     } catch (err: any) {
       res.status(500).json({ message: err.message });

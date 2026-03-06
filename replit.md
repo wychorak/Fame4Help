@@ -20,7 +20,7 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - `DATABASE_URL` - Replit PostgreSQL (used for session store only)
 
 ## Project Structure
-- `client/src/pages/` - All page components (Splash, RoleSelection, Auth, Home, Profile, CreateOffer, Messages, Chat, Search, Settings, Support, CreateProfile)
+- `client/src/pages/` - All page components (Splash, RoleSelection, Auth, Home, Profile, CreateOffer, Messages, Chat, Search, Settings, Support, CreateProfile, CampaignDetail)
 - `client/src/components/` - Shared components (MobileLayout, BottomNav, UI components)
 - `client/src/hooks/` - Custom hooks (useAuth, use-toast, use-mobile)
 - `client/src/lib/` - API client, query client, utils
@@ -32,7 +32,9 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 ## Key Features
 - Role-based auth (influencer vs brand)
 - Campaign/offer creation and browsing
-- Application system
+- Application system with message (auto-sends message to brand when applying)
+- Campaign detail page (/campaign/:id) with applicants list, filtering by status, sorting
+- Posted campaigns section on user profiles ("Ogłoszenia" tab)
 - Real-time messaging
 - User search
 - Favorites

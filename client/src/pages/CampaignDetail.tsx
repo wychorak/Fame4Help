@@ -1,0 +1,285 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, Filter, MessageSquare } from "lucide-react";
+import { useLocation, useParams } from "wouter";
+import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+
+function timeAgo(date: string | Date) {
+  const d = new Date(date);
+  const now = new Date();
+  const diff = Math.floor((now.getTime() - d.getTime()) / 1000);
+  if (diff < 3600) return `${Math.floor(diff / 60)} min temu`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} godz. temu`;
+  return `${Math.floor(diff / 86400)} dni temu`;
+}
+
+const STATUS_LABELS: Record<string, { label: string; color: string; icon: any }> = {
+  pending: { label: "Oczekujące", color: "bg-amber-100 text-amber-700", icon: Clock },
+  accepted: { label: "Zaakceptowane", color: "bg-green-100 text-green-700", icon: CheckCircle },
+  rejected: { label: "Odrzucone", color: "bg-red-100 text-red-700", icon: XCircle },
+};
+
+export default function CampaignDetail() {
+  const [, setLocation] = useLocation();
+  const params = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
+  const [activeTab, setActiveTab] = useState<"details" | "applicants">("details");
+
+  const { data: campaign, isLoading } = useQuery({
+    queryKey: ["campaign", params.id],
+    queryFn: () => api.getCampaign(params.id!),
+    enabled: !!params.id,
+  });
+
+  const { data: applications = [], isLoading: appsLoading } = useQuery({
+    queryKey: ["campaign-applications", params.id],
+    queryFn: () => api.getCampaignApplications(params.id!),
+    enabled: !!params.id && !!user,
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) => api.updateApplicationStatus(id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["campaign-applications", params.id] });
+      toast({ title: "Zaktualizowano status" });
+    },
+    onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
+  });
+
+  const isOwner = user && campaign && campaign.brandId === user.id;
+
+  const filteredApps = applications
+    .filter((a: any) => statusFilter === "all" || a.status === statusFilter)
+    .sort((a: any, b: any) => {
+      if (sortBy === "name") return (a.influencer?.name || "").localeCompare(b.influencer?.name || "");
+      if (sortBy === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-full bg-[#F8F9FA]">
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!campaign) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-[#F8F9FA] gap-4">
+        <p className="text-gray-500 font-medium">Nie znaleziono ogłoszenia</p>
+        <button onClick={() => setLocation("/home")} className="text-primary font-semibold">Wróć</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full w-full bg-[#F8F9FA]">
+      <div className="pt-4 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+        <button onClick={() => setLocation("/home")} className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100" data-testid="back-btn">
+          <ChevronLeft className="w-5 h-5 text-gray-700" />
+        </button>
+        <div className="flex-1">
+          <h1 className="text-lg font-bold text-gray-900 truncate">{campaign.title}</h1>
+          <p className="text-xs text-gray-500">{campaign.createdAt ? timeAgo(campaign.createdAt) : ""}</p>
+        </div>
+      </div>
+
+      <div className="flex border-b border-gray-100 bg-white">
+        <button
+          onClick={() => setActiveTab("details")}
+          data-testid="tab-details"
+          className={`flex-1 py-3 text-sm font-bold transition-colors relative ${activeTab === "details" ? "text-gray-900" : "text-gray-400"}`}
+        >
+          Szczegóły
+          {activeTab === "details" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
+        </button>
+        <button
+          onClick={() => setActiveTab("applicants")}
+          data-testid="tab-applicants"
+          className={`flex-1 py-3 text-sm font-bold transition-colors relative flex items-center justify-center gap-1.5 ${activeTab === "applicants" ? "text-gray-900" : "text-gray-400"}`}
+        >
+          Zgłoszenia
+          {applications.length > 0 && (
+            <span className="bg-primary text-white text-xs font-bold rounded-full px-1.5 py-0.5 min-w-[20px] text-center">{applications.length}</span>
+          )}
+          {activeTab === "applicants" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {activeTab === "details" ? (
+          <div className="p-5 space-y-5">
+            <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
+              <h2 className="text-xl font-bold text-gray-900 mb-3">{campaign.title}</h2>
+              <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{campaign.description}</p>
+            </div>
+
+            {campaign.categories && campaign.categories.length > 0 && (
+              <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Kategorie</h3>
+                <div className="flex flex-wrap gap-2">
+                  {campaign.categories.map((cat: string) => (
+                    <span key={cat} className="text-sm font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">{cat}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {campaign.requirements && campaign.requirements.length > 0 && (
+              <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Wymagania</h3>
+                <ul className="space-y-2">
+                  {campaign.requirements.map((req: string, i: number) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
+              <div className="flex items-start gap-3">
+                <Tag className="w-5 h-5 text-primary mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Wynagrodzenie</h3>
+                  <p className="text-base font-bold text-gray-900 capitalize">{campaign.compensationType === "paid" ? "Płatne" : "Barter"}</p>
+                  {campaign.compensationValue && <p className="text-sm text-gray-600 mt-1">{campaign.compensationValue}</p>}
+                  {campaign.compensationDescription && <p className="text-sm text-gray-500 mt-1">{campaign.compensationDescription}</p>}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-5 space-y-4">
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              {["all", "pending", "accepted", "rejected"].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setStatusFilter(s)}
+                  data-testid={`filter-status-${s}`}
+                  className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    statusFilter === s ? "bg-gray-900 text-white" : "bg-white text-gray-500 border border-gray-200"
+                  }`}
+                >
+                  {s === "all" ? "Wszystkie" : STATUS_LABELS[s]?.label || s}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSortBy(sortBy === "newest" ? "oldest" : sortBy === "oldest" ? "name" : "newest")}
+                data-testid="sort-btn"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-xs font-semibold text-gray-600 border border-gray-200"
+              >
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                {sortBy === "newest" ? "Najnowsze" : sortBy === "oldest" ? "Najstarsze" : "Wg nazwy"}
+              </button>
+              <span className="text-xs text-gray-400 ml-auto">{filteredApps.length} zgłoszeń</span>
+            </div>
+
+            {appsLoading ? (
+              <div className="flex justify-center py-12">
+                <div className="w-6 h-6 border-3 border-primary/30 border-t-primary rounded-full animate-spin" />
+              </div>
+            ) : filteredApps.length === 0 ? (
+              <div className="text-center py-12">
+                <Users className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-400 font-medium text-sm">Brak zgłoszeń</p>
+              </div>
+            ) : (
+              filteredApps.map((app: any) => {
+                const status = STATUS_LABELS[app.status] || STATUS_LABELS.pending;
+                const StatusIcon = status.icon;
+                return (
+                  <motion.div
+                    key={app.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-white rounded-2xl p-4 shadow-ios border border-gray-50"
+                    data-testid={`applicant-card-${app.id}`}
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-base">
+                        {app.influencer?.avatar ? (
+                          <img src={app.influencer.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+                        ) : (
+                          app.influencer?.name?.[0] || "?"
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 text-sm truncate">{app.influencer?.name || "Użytkownik"}</p>
+                        <p className="text-xs text-gray-500">@{app.influencer?.username || "user"}</p>
+                      </div>
+                      <span className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${status.color}`}>
+                        <StatusIcon className="w-3.5 h-3.5" />
+                        {status.label}
+                      </span>
+                    </div>
+
+                    {app.influencer?.categories && app.influencer.categories.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {app.influencer.categories.slice(0, 3).map((cat: string) => (
+                          <span key={cat} className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">{cat}</span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 text-xs text-gray-400 mb-3">
+                      <Clock className="w-3.5 h-3.5" />
+                      {app.createdAt ? timeAgo(app.createdAt) : ""}
+                    </div>
+
+                    {isOwner && app.status === "pending" && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => statusMutation.mutate({ id: app.id, status: "accepted" })}
+                          disabled={statusMutation.isPending}
+                          data-testid={`accept-btn-${app.id}`}
+                          className="flex-1 bg-green-500 text-white font-semibold py-2.5 rounded-xl text-sm hover:bg-green-600 transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          Zaakceptuj
+                        </button>
+                        <button
+                          onClick={() => statusMutation.mutate({ id: app.id, status: "rejected" })}
+                          disabled={statusMutation.isPending}
+                          data-testid={`reject-btn-${app.id}`}
+                          className="flex-1 bg-red-50 text-red-600 font-semibold py-2.5 rounded-xl text-sm hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5 border border-red-200"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          Odrzuć
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={() => setLocation(`/chat/${app.influencer?.id || app.influencerId}`)}
+                        data-testid={`chat-btn-${app.id}`}
+                        className="flex-1 bg-gray-50 text-gray-700 font-semibold py-2.5 rounded-xl text-sm hover:bg-gray-100 transition-colors flex items-center justify-center gap-1.5 border border-gray-200"
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                        Napisz
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
