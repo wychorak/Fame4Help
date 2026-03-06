@@ -1,0 +1,121 @@
+You are a world-class senior mobile developer and UI/UX designer with 10+ years of experience creating beautiful, production-grade iOS/Android apps inspired by Apple's Human Interface Guidelines. You have exceptional taste in premium, soft, modern design, micro-animations and delightful interactions.
+
+**Project Name:** Fame4help  
+**Tagline:** "Wybij swój projekt na większą skalę ;)"
+
+**Core Concept:**
+Create a premium mobile marketplace app that connects emerging brands, creators and project owners who want to promote their ideas/products with influencers and content creators.
+
+Users choose their role at onboarding:
+1. Influencer ("Jestem Influencerem / Osobą publiczną")
+2. Brand ("Potrzebuję twórcy / I Need a Creator")
+
+**Design Requirements (NON-NEGOTIABLE - very important):**
+- Strong Apple Human Interface Guidelines aesthetic
+- Primary brand color: #8ACE00 (vibrant lime green) for all CTAs, accents and category tags
+- Background: pure white + very soft grays (#F8F9FA)
+- Generous whitespace, soft shadows, 16-24px border radius, buttery smooth animations (Reanimated 3)
+- Modern, clean, premium and trustworthy feel
+- Every category has its own signature soft accent color
+- Typography: system font (SF Pro style) with perfect hierarchy
+- Icon style: clean line icons
+
+**Tech Stack (use exactly this):**
+- React Native + Expo (latest SDK)
+- TypeScript (strict mode)
+- NativeWind v4 (Tailwind CSS)
+- Firebase 10+ (Auth, Firestore, Storage, Cloud Messaging, Functions)
+- Reanimated 3 + Gesture Handler
+- Expo Router + React Navigation
+- Zustand for state management
+- expo-image, lucide-react-native, React Hook Form + Zod
+
+**Authentication & Onboarding:**
+- Beautiful splash screen
+- Split role selection screen (two large, elegant cards side-by-side on tablet, stacked on phone):
+  - Top/Left: "Jestem Influencerem" with influencer icon
+  - Bottom/Right: "Potrzebuję twórcy do promocji" with brand icon
+- Login/Register with Email + Password, Google Sign-In, Instagram Sign-In
+- "Forgot password" with email reset
+- Support form visible everywhere (sends to fame4helpsupport@gmail.com)
+- Report user feature (sends to same email)
+
+**Profile Creation (role-specific):**
+
+**Influencer Profile:**
+- Profile photo + gallery (max 9 photos)
+- Full name, @username
+- Bio
+- Main platforms (Instagram, YouTube, TikTok, Facebook, Twitch, Kick) – selectable
+- Social media links
+- Rate ranges (0-100, 100-500, 500-2000, 2000+)
+- Categories (max 3): Music, Gaming, Travel, Technology, Fashion, Food, Family-friendly, Celebrity, News, Entertainment, Streaming
+- "Największe osiągnięcia" section – cards with text + optional photo; user can choose card theme (music vibe, instagram style, gaming, travel etc.)
+- Optional contact email
+
+**Brand Profile:**
+- Profile photo (optional)
+- Username / brand name
+- Bio
+- Gallery (max 9 photos)
+- Social media links (optional)
+- Contact email (optional)
+
+**Main Features:**
+
+1. **Home Feed** (visible to both roles)
+   - Latest collaboration offers from Brands
+   - Powerful filtering (category, compensation type, reach)
+   - Each category tag has its own unique accent color
+
+2. **Create Collaboration Offer** (Brands only)
+   - Title
+   - Description (max 200 characters)
+   - Categories (max 3) with colored tags
+   - Requirements (dynamic checklist)
+   - Compensation: toggle "Barter" / "Paid" + amount field + short description + optional image
+   - Attachment or link
+   - Beautiful preview before publishing
+
+3. **Applications System**
+   - Influencers click "Zgłoś się do projektu"
+   - Brand sees clean list of applicants with sorting (by reach/platform/niche match)
+   - Can view full influencer profile and accept/reject/message
+
+4. **Messaging System**
+   - Real-time chat
+   - Folders: Główny and Spam (people in Spam are automatically muted)
+   - Block user option
+
+5. **Push Notifications** (Firebase Cloud Messaging)
+   - New application received
+   - New message
+   - Someone favorited your offer
+
+6. **Additional Screens:**
+   - Full profile editing
+   - Settings
+   - "Wesprzyj aplikację" screen with emotional thank-you text + Stripe donation button/link
+   - Terms of Service & Privacy Policy (professional text)
+   - Report user form
+
+**Database & Security (CRITICAL – do this at the end):**
+- Proper Firestore structure (users with role, campaigns, applications, chats, notifications)
+- Write strict Firebase Security Rules (never allow unauthorized reads/writes)
+- Full input sanitization and Zod validation
+- Secure image uploads (resize + compression)
+- Rate limiting strategy
+- Protect all user data – analyze the entire codebase for any possible data theft or vulnerabilities and fix them
+
+**Project Structure & Workflow:**
+First create the full Expo project structure with clean folders (app/, components/, lib/, firebase/, types/, etc.).
+Start with:
+1. Design system & theme (colors, buttons, cards)
+2. Role selection + authentication flow
+3. Then build profiles, home feed, offer creation, applications, messaging etc.
+
+Make every screen feel expensive, polished and delightful. Add beautiful loading states, empty states and success animations.
+
+This must be production-ready and App Store quality.
+
+Begin development now.
