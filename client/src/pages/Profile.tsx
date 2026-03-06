@@ -40,8 +40,16 @@ export default function Profile() {
     );
   }
 
+  const { data: userCampaigns } = useQuery({
+    queryKey: ["user-campaigns", profileUser.id],
+    queryFn: () => api.getCampaigns(), // In a real app, this would be a filtered endpoint
+    select: (data) => data.filter((c: any) => c.brandId === profileUser.id),
+    enabled: !!profileUser.id,
+  });
+
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
+    { key: "campaigns", label: "Ogłoszenia" },
   ];
 
   return (
@@ -150,16 +158,44 @@ export default function Profile() {
         </div>
 
         <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-          {profileUser.photos && profileUser.photos.length > 0 ? (
-            <div className="grid grid-cols-3 gap-2">
-              {profileUser.photos.map((photo: string, i: number) => (
-                <div key={i} className="aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
-                  <img src={photo} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-                </div>
-              ))}
-            </div>
+          {activeTab === 'portfolio' ? (
+            profileUser.photos && profileUser.photos.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2">
+                {profileUser.photos.map((photo: string, i: number) => (
+                  <div key={i} className="aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
+                    <img src={photo} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
+            )
           ) : (
-            <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
+            userCampaigns && userCampaigns.length > 0 ? (
+              <div className="space-y-3">
+                {userCampaigns.map((camp: any) => (
+                  <div 
+                    key={camp.id} 
+                    onClick={() => setLocation(`/campaign/${camp.id}`)}
+                    className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+                      {camp.image ? (
+                        <img src={camp.image} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-primary font-bold">F4H</div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>
+                      <p className="text-xs text-gray-500 line-clamp-2 mt-1">{camp.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak aktywnych ogłoszeń</p></div>
+            )
           )}
         </motion.div>
       </div>
