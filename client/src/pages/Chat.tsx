@@ -81,7 +81,8 @@ export default function Chat() {
   };
 
   const handleReport = () => {
-    toast({ title: "Zgłoszono", description: "Dziękujemy za zgłoszenie. Przeanalizujemy sprawę." });
+    const name = otherUser?.name || "Użytkownik";
+    setLocation(`/report?type=user&userId=${otherUserId}&userName=${encodeURIComponent(name)}`);
   };
 
   const handleBlock = () => {

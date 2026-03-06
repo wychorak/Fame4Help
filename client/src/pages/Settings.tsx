@@ -26,8 +26,8 @@ export default function Settings() {
     {
       title: "POMOC & INFORMACJE",
       items: [
-        { icon: HelpCircle, label: "Centrum pomocy", type: "link" as const, color: "bg-orange-100 text-orange-600" },
-        { icon: Shield, label: "Zgłoś użytkownika", type: "link" as const, color: "bg-red-100 text-red-600" },
+        { icon: HelpCircle, label: "Centrum pomocy", href: "/report?type=help", type: "link" as const, color: "bg-orange-100 text-orange-600" },
+        { icon: Shield, label: "Zgłoś użytkownika", href: "/report?type=user", type: "link" as const, color: "bg-red-100 text-red-600" },
         { icon: FileText, label: "Regulamin", href: "/terms", type: "link" as const, color: "bg-gray-100 text-gray-600" },
         { icon: Shield, label: "Polityka Prywatności", href: "/privacy", type: "link" as const, color: "bg-blue-50 text-blue-500" },
       ]
