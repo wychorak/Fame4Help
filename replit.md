@@ -35,15 +35,16 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Application system with message (auto-sends message to brand when applying)
 - Auto-notification on accept/reject: system message sent to influencer in chat
 - Campaign detail page (/campaign/:id) with applicants list, filtering by status, sorting
-- Posted campaigns section on user profiles ("Ogłoszenia" tab)
-- Real-time messaging with date separators, system message styling, options menu
+- Real-time messaging with date separators, system message styling, options menu (delete/report/block with toast feedback)
 - User search
 - Favorites
 - Profile viewing (/profile/:id) for viewing other users' profiles
-- BottomNav role-awareness: brands see "Dodaj", influencers see "Wsparcie"
-- Support/Donate page with Stripe payment link (custom amount)
+- Clickable avatars/names throughout the app link to user profiles
+- BottomNav: consistent "Dodaj" for all roles
+- Support/Donate page with thanks message and Stripe payment link (custom amount)
 - Terms of Service (/terms) and Privacy Policy (/privacy) pages in Polish
 - Legal links in Settings and Auth registration form
+- Apply modal hides BottomNav to prevent overlap
 
 ## Design
 - Primary color: #8ACE00 (lime green)
@@ -51,6 +52,8 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Inter font family
 - Soft shadows, 16-24px border radius
 - HTML lang="pl", theme-color meta tag
+- Profile: compact avatar (w-32 h-32, border-4), inline platforms/rate display
+- Profile tabs: Portfolio, Osiągnięcia (no Ogłoszenia)
 
 ## Stripe Donation
 - Payment link: https://buy.stripe.com/4gM9AVc7E4Yvfd42WZ5os00

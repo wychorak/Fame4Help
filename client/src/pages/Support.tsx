@@ -1,111 +1,60 @@
 import { motion } from "framer-motion";
-import { BottomNav } from "@/components/BottomNav";
-import { Heart, Star, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ChevronLeft, Heart, Shield, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 
 export default function Support() {
+  const [, setLocation] = useLocation();
+
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
-      {/* Hero Section */}
-      <div className="bg-white px-6 pt-8 pb-10 rounded-b-[40px] shadow-sm relative overflow-hidden border-b border-gray-100 z-10">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
-        
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-5 relative"
-        >
-          <Heart className="w-8 h-8 text-primary fill-primary" />
-          <motion.div
-            animate={{ scale: [1, 1.2, 1] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"
-          />
-        </motion.div>
-
-        <motion.h1 
-          initial={{ y: 10, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="text-2xl font-bold text-gray-900 mb-3"
-        >
-          Wesprzyj rozwój Fame4Help
-        </motion.h1>
-        
-        <motion.p 
-          initial={{ y: 10, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="text-sm text-gray-600 leading-relaxed font-medium"
-        >
-          Tworzymy to miejsce dla Was. Jeśli aplikacja pomogła Ci znaleźć świetną współpracę lub wymarzonego twórcę, postaw nam wirtualną kawę. Każda wpłata pomaga nam utrzymać serwery i rozwijać nowe funkcje! ❤️
-        </motion.p>
+      <div className="pt-4 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+        <button onClick={() => window.history.back()} className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100" data-testid="back-btn">
+          <ChevronLeft className="w-5 h-5 text-gray-700" />
+        </button>
+        <h1 className="text-lg font-bold text-gray-900">Wesprzyj nas</h1>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-6 pb-24 space-y-6">
-        {/* Why Support Us */}
-        <motion.div 
+      <div className="flex-1 overflow-y-auto px-5 py-6 space-y-6">
+        <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white rounded-3xl p-5 shadow-ios border border-gray-100"
+          className="bg-white rounded-3xl p-6 shadow-ios border border-gray-100 text-center space-y-4"
         >
-          <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-            Co zyskujesz wspierając?
-          </h2>
-          <div className="space-y-3">
-            {[
-              "Brak limitów na aplikacje w danym miesiącu",
-              "Odznaka wspierającego przy profilu",
-              "Szybszy priorytet w supporcie",
-              "Ciepłe uczucie w serduszku :)"
-            ].map((perk, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <span className="text-sm text-gray-600 font-medium">{perk}</span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto"
+          >
+            <Heart className="w-8 h-8 text-primary fill-primary" />
+          </motion.div>
 
-        {/* Donation Selection */}
-        <motion.div 
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="space-y-4"
-        >
-          <div className="bg-white rounded-3xl p-6 shadow-ios border border-gray-100 text-center space-y-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-              <Heart className="w-8 h-8 text-primary fill-primary" />
-            </div>
-            
-            <div className="space-y-2">
-              <h3 className="font-bold text-xl text-gray-900">Wesprzyj nas dowolną kwotą</h3>
-              <p className="text-sm text-gray-500 leading-relaxed font-medium">
-                Kliknięcie w przycisk przeniesie Cię do bezpiecznej płatności Stripe, gdzie możesz wpisać dowolną kwotę wsparcia.
-              </p>
-            </div>
+          <h2 className="text-xl font-bold text-gray-900">Dziękujemy za wsparcie!</h2>
+          <p className="text-sm text-gray-600 leading-relaxed font-medium">
+            Dzięki Waszym wpłatom możemy rozwijać Fame4Help, utrzymywać serwery i dodawać nowe funkcje. Każda kwota się liczy i pomaga nam tworzyć lepsze miejsce dla twórców i marek.
+          </p>
 
-            <Button 
-              data-testid="button-support-stripe"
-              onClick={() => window.open("https://buy.stripe.com/4gM9AVc7E4Yvfd42WZ5os00", "_blank")}
-              className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 hover:bg-gray-800 text-white shadow-lg flex items-center justify-center gap-2"
-            >
-              Wesprzyj przez Stripe
-              <ArrowRight className="w-5 h-5" />
-            </Button>
-
-            <p className="text-xs text-center text-gray-400 font-medium flex items-center justify-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" />
-              Bezpieczne płatności obsługuje Stripe
+          <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10">
+            <p className="text-sm text-gray-700 font-medium leading-relaxed">
+              100% wpłat przeznaczamy na rozwój aplikacji — nowe funkcje, stabilność i bezpieczeństwo platformy.
             </p>
           </div>
+
+          <Button
+            data-testid="button-support-stripe"
+            onClick={() => window.open("https://buy.stripe.com/4gM9AVc7E4Yvfd42WZ5os00", "_blank")}
+            className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 hover:bg-gray-800 text-white shadow-lg flex items-center justify-center gap-2"
+          >
+            Wesprzyj dowolną kwotą
+            <ArrowRight className="w-5 h-5" />
+          </Button>
+
+          <p className="text-xs text-center text-gray-400 font-medium flex items-center justify-center gap-1.5">
+            <Shield className="w-3.5 h-3.5" />
+            Bezpieczne płatności obsługuje Stripe
+          </p>
         </motion.div>
       </div>
-
-      <BottomNav />
     </div>
   );
 }

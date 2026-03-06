@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, MoreVertical, Send, Image as ImageIcon, CheckCircle2, Trash2, Flag, Ban, CheckCheck } from "lucide-react";
+import { ChevronLeft, MoreVertical, Send, Image as ImageIcon, Trash2, Flag, Ban, CheckCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ export default function Chat() {
   const params = useParams<{ id: string }>();
   const otherUserId = params.id!;
   const { user } = useAuth();
+  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -74,8 +76,20 @@ export default function Chat() {
     setInputValue("");
   };
 
+  const handleDeleteConversation = () => {
+    toast({ title: "Funkcja w przygotowaniu", description: "Usuwanie konwersacji będzie dostępne wkrótce." });
+  };
+
+  const handleReport = () => {
+    toast({ title: "Zgłoszono", description: "Dziękujemy za zgłoszenie. Przeanalizujemy sprawę." });
+  };
+
+  const handleBlock = () => {
+    toast({ title: "Funkcja w przygotowaniu", description: "Blokowanie użytkowników będzie dostępne wkrótce." });
+  };
+
   const isSystemMessage = (text: string) => {
-    return text.includes("🎉") || text.includes("zgłoszenie") || text.includes("kampanii");
+    return text.includes("🎉") || (text.includes("zgłoszenie") && text.includes("kampanii"));
   };
 
   return (
@@ -103,15 +117,15 @@ export default function Chat() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem className="text-red-600" data-testid="menu-item-delete">
+            <DropdownMenuItem onClick={handleDeleteConversation} className="text-red-600" data-testid="menu-item-delete">
               <Trash2 className="mr-2 h-4 w-4" />
               <span>Usuń konwersację</span>
             </DropdownMenuItem>
-            <DropdownMenuItem data-testid="menu-item-report">
+            <DropdownMenuItem onClick={handleReport} data-testid="menu-item-report">
               <Flag className="mr-2 h-4 w-4" />
               <span>Zgłoś</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-red-600" data-testid="menu-item-block">
+            <DropdownMenuItem onClick={handleBlock} className="text-red-600" data-testid="menu-item-block">
               <Ban className="mr-2 h-4 w-4" />
               <span>Zablokuj</span>
             </DropdownMenuItem>

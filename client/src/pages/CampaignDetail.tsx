@@ -210,17 +210,21 @@ export default function CampaignDetail() {
                     data-testid={`applicant-card-${app.id}`}
                   >
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-base">
+                      <button
+                        onClick={() => setLocation(`/profile/${app.influencer?.id || app.influencerId}`)}
+                        className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-base shrink-0"
+                        data-testid={`avatar-applicant-${app.id}`}
+                      >
                         {app.influencer?.avatar ? (
                           <img src={app.influencer.avatar} alt="" className="w-full h-full rounded-full object-cover" />
                         ) : (
                           app.influencer?.name?.[0] || "?"
                         )}
-                      </div>
-                      <div className="flex-1 min-w-0">
+                      </button>
+                      <button onClick={() => setLocation(`/profile/${app.influencer?.id || app.influencerId}`)} className="flex-1 min-w-0 text-left">
                         <p className="font-semibold text-gray-900 text-sm truncate">{app.influencer?.name || "Użytkownik"}</p>
                         <p className="text-xs text-gray-500">@{app.influencer?.username || "user"}</p>
-                      </div>
+                      </button>
                       <span className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${status.color}`}>
                         <StatusIcon className="w-3.5 h-3.5" />
                         {status.label}

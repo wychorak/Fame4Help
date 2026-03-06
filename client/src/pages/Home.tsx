@@ -95,7 +95,7 @@ export default function Home() {
           <p className="text-xs font-medium text-gray-500">Najnowsze współprace</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setLocation('/support')} className="w-10 h-10 bg-red-50 shadow-sm rounded-full flex items-center justify-center border border-red-100 hover:bg-red-100 transition-colors">
+          <button onClick={() => setLocation('/support')} className="w-10 h-10 bg-red-50 shadow-sm rounded-full flex items-center justify-center border border-red-100 hover:bg-red-100 transition-colors" data-testid="button-support">
             <Heart className="w-5 h-5 text-red-500 fill-red-500/20" />
           </button>
           <button className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors relative">
@@ -141,16 +141,24 @@ export default function Home() {
               className="bg-white rounded-3xl p-5 shadow-ios border border-gray-50 flex flex-col gap-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg">
-                  {offer.brand?.name?.[0] || "?"}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-semibold text-gray-900 text-base">{offer.brand?.name || "Marka"}</h3>
-                    <div className="w-4 h-4 bg-primary/20 rounded-full flex items-center justify-center">
+                <button
+                  onClick={() => setLocation(`/profile/${offer.brand?.id}`)}
+                  className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0"
+                  data-testid={`avatar-brand-${offer.id}`}
+                >
+                  {offer.brand?.avatar ? (
+                    <img src={offer.brand.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+                  ) : (
+                    offer.brand?.name?.[0] || "?"
+                  )}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <button onClick={() => setLocation(`/profile/${offer.brand?.id}`)} className="flex items-center gap-1.5 text-left">
+                    <h3 className="font-semibold text-gray-900 text-base truncate">{offer.brand?.name || "Marka"}</h3>
+                    <div className="w-4 h-4 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
                       <Star className="w-2.5 h-2.5 text-primary fill-primary" />
                     </div>
-                  </div>
+                  </button>
                   <p className="text-xs text-gray-500 font-medium">{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
                 </div>
                 <button onClick={() => favMutation.mutate(offer.id)} className="text-gray-400 hover:text-red-500 transition-colors" data-testid={`fav-btn-${offer.id}`}>
@@ -213,7 +221,7 @@ export default function Home() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-end justify-center"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center"
             onClick={() => setApplyModal(null)}
           >
             <motion.div
@@ -258,7 +266,7 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      <BottomNav />
+      {!applyModal && <BottomNav />}
     </div>
   );
 }
