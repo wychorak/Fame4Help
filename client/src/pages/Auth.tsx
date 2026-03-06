@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -149,6 +149,21 @@ export default function Auth() {
               isLogin ? "Zaloguj się" : "Utwórz konto"
             )}
           </Button>
+
+          {!isLogin && (
+            <div className="mt-4 px-2 text-center">
+              <p className="text-[12px] text-gray-500 leading-relaxed">
+                Rejestrując się, akceptujesz{" "}
+                <Link href="/terms" className="text-primary font-semibold hover:underline">
+                  Regulamin
+                </Link>{" "}
+                oraz{" "}
+                <Link href="/privacy" className="text-primary font-semibold hover:underline">
+                  Politykę Prywatności
+                </Link>
+              </p>
+            </div>
+          )}
         </form>
 
         <div className="mt-8 text-center pb-8">

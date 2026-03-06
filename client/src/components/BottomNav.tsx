@@ -21,6 +21,8 @@ export function BottomNav() {
             <button
               key={item.id}
               onClick={() => setLocation(item.path)}
+              aria-label={item.label}
+              data-testid={`button-nav-${item.id}`}
               className="flex flex-col items-center justify-center w-16 h-12 gap-1 transition-colors"
             >
               <item.icon 

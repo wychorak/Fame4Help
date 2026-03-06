@@ -19,6 +19,8 @@ import Settings from "@/pages/Settings";
 import Chat from "@/pages/Chat";
 import CreateProfile from "@/pages/CreateProfile";
 import CampaignDetail from "@/pages/CampaignDetail";
+import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -38,6 +40,8 @@ function Router() {
         <Route path="/chat/:id" component={Chat} />
         <Route path="/campaign/:id" component={CampaignDetail} />
         <Route path="/create-profile" component={CreateProfile} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/privacy" component={Privacy} />
         <Route component={NotFound} />
       </Switch>
     </MobileLayout>
