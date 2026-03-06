@@ -10,6 +10,10 @@ import Splash from "@/pages/Splash";
 import RoleSelection from "@/pages/RoleSelection";
 import Auth from "@/pages/Auth";
 import Home from "@/pages/Home";
+import Profile from "@/pages/Profile";
+import CreateOffer from "@/pages/CreateOffer";
+import Messages from "@/pages/Messages";
+import Search from "@/pages/Search";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +24,10 @@ function Router() {
         <Route path="/role" component={RoleSelection} />
         <Route path="/auth" component={Auth} />
         <Route path="/home" component={Home} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/create" component={CreateOffer} />
+        <Route path="/messages" component={Messages} />
+        <Route path="/search" component={Search} />
         <Route component={NotFound} />
       </Switch>
     </MobileLayout>
