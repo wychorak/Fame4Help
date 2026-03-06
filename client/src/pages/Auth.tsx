@@ -150,20 +150,63 @@ export default function Auth() {
             )}
           </Button>
 
-          {!isLogin && (
-            <div className="mt-4 px-2 text-center">
-              <p className="text-[12px] text-gray-500 leading-relaxed">
-                Rejestrując się, akceptujesz{" "}
-                <Link href="/terms" className="text-primary font-semibold hover:underline">
-                  Regulamin
-                </Link>{" "}
-                oraz{" "}
-                <Link href="/privacy" className="text-primary font-semibold hover:underline">
-                  Politykę Prywatności
-                </Link>
-              </p>
-            </div>
-          )}
+          <AnimatePresence mode="popLayout">
+            {!isLogin ? (
+              <motion.div
+                key="register-terms"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mt-4 px-2 text-center overflow-hidden"
+              >
+                <p className="text-[12px] text-gray-500 leading-relaxed">
+                  Rejestrując się, akceptujesz{" "}
+                  <button 
+                    type="button"
+                    onClick={() => setLocation("/terms")}
+                    className="text-primary font-semibold hover:underline bg-transparent border-none p-0"
+                  >
+                    Regulamin
+                  </button>{" "}
+                  oraz{" "}
+                  <button 
+                    type="button"
+                    onClick={() => setLocation("/privacy")}
+                    className="text-primary font-semibold hover:underline bg-transparent border-none p-0"
+                  >
+                    Politykę Prywatności
+                  </button>
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="login-terms"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mt-4 px-2 text-center overflow-hidden"
+              >
+                <p className="text-[12px] text-gray-500 leading-relaxed">
+                  Logując się, akceptujesz{" "}
+                  <button 
+                    type="button"
+                    onClick={() => setLocation("/terms")}
+                    className="text-primary font-semibold hover:underline bg-transparent border-none p-0"
+                  >
+                    Regulamin
+                  </button>{" "}
+                  oraz{" "}
+                  <button 
+                    type="button"
+                    onClick={() => setLocation("/privacy")}
+                    className="text-primary font-semibold hover:underline bg-transparent border-none p-0"
+                  >
+                    Politykę Prywatności
+                  </button>
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </form>
 
         <div className="mt-8 text-center pb-8">
