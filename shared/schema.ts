@@ -1,18 +1,88 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
   password: text("password").notNull(),
+  name: text("name").notNull(),
+  username: text("username").notNull().unique(),
+  role: text("role").notNull(), // 'influencer' | 'brand'
+  bio: text("bio"),
+  avatar: text("avatar"),
+  categories: text("categories").array(),
+  platforms: jsonb("platforms").$type<{ name: string; url: string; followers: string }[]>(),
+  rateRange: text("rate_range"),
+  photos: text("photos").array(),
+  achievements: jsonb("achievements").$type<{ title: string; year: string }[]>(),
+  contactEmail: text("contact_email"),
+  socialLinks: jsonb("social_links").$type<Record<string, string>>(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  categories: text("categories").array(),
+  requirements: text("requirements").array(),
+  compensationType: text("compensation_type").notNull(), // 'barter' | 'paid'
+  compensationValue: text("compensation_value"),
+  compensationDescription: text("compensation_description"),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export const applications = pgTable("applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  influencerId: varchar("influencer_id").notNull().references(() => users.id),
+  status: text("status").notNull().default("pending"), // 'pending' | 'accepted' | 'rejected'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").notNull().references(() => users.id),
+  receiverId: varchar("receiver_id").notNull().references(() => users.id),
+  text: text("text").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  read: boolean("read").default(false),
+});
+
+export const favorites = pgTable("favorites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+});
+
+// Schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  name: z.string().min(1),
+  role: z.enum(["influencer", "brand"]),
+});
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string(),
+});
+export const updateProfileSchema = createInsertSchema(users).omit({ id: true, email: true, password: true }).partial();
+
+export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, createdAt: true });
+export const insertApplicationSchema = createInsertSchema(applications).omit({ id: true, createdAt: true, status: true });
+export const insertMessageSchema = z.object({
+  receiverId: z.string(),
+  text: z.string().min(1),
+});
+
+// Types
 export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Campaign = typeof campaigns.$inferSelect;
+export type Application = typeof applications.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type Favorite = typeof favorites.$inferSelect;

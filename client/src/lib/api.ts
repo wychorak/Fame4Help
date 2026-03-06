@@ -1,0 +1,56 @@
+import { queryClient } from "./queryClient";
+
+async function fetchAPI(url: string, options?: RequestInit) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...options?.headers },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ message: "Request failed" }));
+    throw new Error(body.message || "Request failed");
+  }
+  return res.json();
+}
+
+export const api = {
+  // Auth
+  register: (data: { email: string; password: string; name: string; role: string }) =>
+    fetchAPI("/api/auth/register", { method: "POST", body: JSON.stringify(data) }),
+  login: (data: { email: string; password: string }) =>
+    fetchAPI("/api/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  logout: () => fetchAPI("/api/auth/logout", { method: "POST" }),
+  getMe: () => fetchAPI("/api/auth/me"),
+
+  // Users
+  getUser: (id: string) => fetchAPI(`/api/users/${id}`),
+  updateProfile: (data: any) => fetchAPI("/api/users/me", { method: "PATCH", body: JSON.stringify(data) }),
+  searchUsers: (q: string, role?: string) => fetchAPI(`/api/users?q=${encodeURIComponent(q)}${role ? `&role=${role}` : ""}`),
+
+  // Campaigns
+  getCampaigns: (filters?: { category?: string; type?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.category) params.set("category", filters.category);
+    if (filters?.type) params.set("type", filters.type);
+    return fetchAPI(`/api/campaigns?${params}`);
+  },
+  getCampaign: (id: string) => fetchAPI(`/api/campaigns/${id}`),
+  createCampaign: (data: any) => fetchAPI("/api/campaigns", { method: "POST", body: JSON.stringify(data) }),
+
+  // Applications
+  apply: (campaignId: string) => fetchAPI("/api/applications", { method: "POST", body: JSON.stringify({ campaignId }) }),
+  getMyApplications: () => fetchAPI("/api/applications/me"),
+  getCampaignApplications: (campaignId: string) => fetchAPI(`/api/applications/campaign/${campaignId}`),
+  updateApplicationStatus: (id: string, status: string) =>
+    fetchAPI(`/api/applications/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+
+  // Messages
+  getConversations: () => fetchAPI("/api/messages/conversations"),
+  getMessages: (userId: string) => fetchAPI(`/api/messages/${userId}`),
+  sendMessage: (data: { receiverId: string; text: string }) =>
+    fetchAPI("/api/messages", { method: "POST", body: JSON.stringify(data) }),
+
+  // Favorites
+  toggleFavorite: (campaignId: string) =>
+    fetchAPI("/api/favorites/toggle", { method: "POST", body: JSON.stringify({ campaignId }) }),
+  getFavorites: () => fetchAPI("/api/favorites"),
+};

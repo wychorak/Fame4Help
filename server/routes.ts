@@ -1,16 +1,234 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { registerSchema, loginSchema, insertCampaignSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
+import bcrypt from "bcryptjs";
+import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
+import pg from "pg";
+
+declare module "express-session" {
+  interface SessionData {
+    userId: string;
+  }
+}
+
+function requireAuth(req: any, res: any, next: any) {
+  if (!req.session?.userId) {
+    return res.status(401).json({ message: "Not authenticated" });
+  }
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  const PgStore = connectPgSimple(session);
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.use(
+    session({
+      store: new PgStore({ pool, createTableIfMissing: true }),
+      secret: process.env.SESSION_SECRET || "fame4help-secret-key-change-in-prod",
+      resave: false,
+      saveUninitialized: false,
+      cookie: { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: true, secure: false },
+    })
+  );
+
+  // ============ AUTH ============
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const parsed = registerSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+
+      const { email, password, name, role } = parsed.data;
+      const existing = await storage.getUserByEmail(email);
+      if (existing) return res.status(409).json({ message: "Email already in use" });
+
+      const hashed = await bcrypt.hash(password, 10);
+      const username = email.split("@")[0] + Math.floor(Math.random() * 1000);
+      const user = await storage.createUser({ email, password: hashed, name, username, role });
+
+      req.session.userId = user.id;
+      const { password: _, ...safeUser } = user;
+      res.status(201).json(safeUser);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+
+      const user = await storage.getUserByEmail(parsed.data.email);
+      if (!user) return res.status(401).json({ message: "Invalid credentials" });
+
+      const valid = await bcrypt.compare(parsed.data.password, user.password);
+      if (!valid) return res.status(401).json({ message: "Invalid credentials" });
+
+      req.session.userId = user.id;
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy(() => {
+      res.json({ ok: true });
+    });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.session?.userId) return res.status(401).json({ message: "Not authenticated" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user) return res.status(401).json({ message: "Not authenticated" });
+    const { password: _, ...safeUser } = user;
+    res.json(safeUser);
+  });
+
+  // ============ USERS ============
+  app.get("/api/users/:id", async (req, res) => {
+    const user = await storage.getUser(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    const { password: _, ...safeUser } = user;
+    res.json(safeUser);
+  });
+
+  app.patch("/api/users/me", requireAuth, async (req, res) => {
+    try {
+      const parsed = updateProfileSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      const user = await storage.updateUser(req.session.userId!, parsed.data);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/users", async (req, res) => {
+    const { q, role } = req.query;
+    const results = await storage.searchUsers(String(q || ""), role ? String(role) : undefined);
+    res.json(results.map(({ password: _, ...u }) => u));
+  });
+
+  // ============ CAMPAIGNS ============
+  app.get("/api/campaigns", async (req, res) => {
+    const { category, type } = req.query;
+    const result = await storage.getCampaigns({
+      category: category ? String(category) : undefined,
+      compensationType: type ? String(type) : undefined,
+    });
+    res.json(result.map(c => {
+      const { password: _, ...brand } = c.brand;
+      return { ...c, brand };
+    }));
+  });
+
+  app.get("/api/campaigns/:id", async (req, res) => {
+    const campaign = await storage.getCampaign(req.params.id);
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    res.json(campaign);
+  });
+
+  app.post("/api/campaigns", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertCampaignSchema.safeParse({ ...req.body, brandId: req.session.userId });
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      const campaign = await storage.createCampaign(parsed.data);
+      res.status(201).json(campaign);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/campaigns/brand/me", requireAuth, async (req, res) => {
+    const result = await storage.getCampaignsByBrand(req.session.userId!);
+    res.json(result);
+  });
+
+  // ============ APPLICATIONS ============
+  app.post("/api/applications", requireAuth, async (req, res) => {
+    try {
+      const { campaignId } = req.body;
+      if (!campaignId) return res.status(400).json({ message: "campaignId required" });
+      const app = await storage.createApplication({ campaignId, influencerId: req.session.userId! });
+      res.status(201).json(app);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/applications/campaign/:campaignId", requireAuth, async (req, res) => {
+    const apps = await storage.getApplicationsByCampaign(req.params.campaignId);
+    res.json(apps.map(a => {
+      const { password: _, ...inf } = a.influencer;
+      return { ...a, influencer: inf };
+    }));
+  });
+
+  app.get("/api/applications/me", requireAuth, async (req, res) => {
+    const apps = await storage.getApplicationsByInfluencer(req.session.userId!);
+    res.json(apps);
+  });
+
+  app.patch("/api/applications/:id/status", requireAuth, async (req, res) => {
+    const { status } = req.body;
+    if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
+    const app = await storage.updateApplicationStatus(req.params.id, status);
+    if (!app) return res.status(404).json({ message: "Application not found" });
+    res.json(app);
+  });
+
+  // ============ MESSAGES ============
+  app.get("/api/messages/conversations", requireAuth, async (req, res) => {
+    const convos = await storage.getConversations(req.session.userId!);
+    res.json(convos.map(c => {
+      const { password: _, ...user } = c.user;
+      return { ...c, user };
+    }));
+  });
+
+  app.get("/api/messages/:userId", requireAuth, async (req, res) => {
+    const msgs = await storage.getMessages(req.session.userId!, req.params.userId);
+    await storage.markMessagesRead(req.params.userId, req.session.userId!);
+    res.json(msgs);
+  });
+
+  app.post("/api/messages", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertMessageSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      const msg = await storage.createMessage({
+        senderId: req.session.userId!,
+        receiverId: parsed.data.receiverId,
+        text: parsed.data.text,
+      });
+      res.status(201).json(msg);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // ============ FAVORITES ============
+  app.post("/api/favorites/toggle", requireAuth, async (req, res) => {
+    const { campaignId } = req.body;
+    if (!campaignId) return res.status(400).json({ message: "campaignId required" });
+    const isFav = await storage.toggleFavorite(req.session.userId!, campaignId);
+    res.json({ favorited: isFav });
+  });
+
+  app.get("/api/favorites", requireAuth, async (req, res) => {
+    const favs = await storage.getFavorites(req.session.userId!);
+    res.json(favs);
+  });
 
   return httpServer;
 }
