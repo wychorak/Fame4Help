@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { BottomNav } from "@/components/BottomNav";
 import { Filter, Star, Heart, Share2, MapPin, Tag } from "lucide-react";
+import { useLocation } from "wouter";
 
 // Mock Data
 const MOCK_OFFERS = [
@@ -53,6 +54,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export default function Home() {
+  const [, setLocation] = useLocation();
   const [activeFilter, setActiveFilter] = useState("Wszystkie");
 
   const filters = ["Wszystkie", "Płatne", "Barter", "Gaming", "Moda"];
@@ -65,10 +67,20 @@ export default function Home() {
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Odkrywaj</h1>
           <p className="text-xs font-medium text-gray-500">Najnowsze współprace</p>
         </div>
-        <button className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors relative">
-          <Filter className="w-5 h-5 text-gray-700" />
-          <span className="absolute top-2 right-2.5 w-2 h-2 bg-primary rounded-full border border-white"></span>
-        </button>
+        <div className="flex gap-2">
+          {/* Minimal Support Button */}
+          <button 
+            onClick={() => setLocation('/support')}
+            className="w-10 h-10 bg-red-50 shadow-sm rounded-full flex items-center justify-center border border-red-100 hover:bg-red-100 transition-colors"
+          >
+            <Heart className="w-5 h-5 text-red-500 fill-red-500/20" />
+          </button>
+          
+          <button className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors relative">
+            <Filter className="w-5 h-5 text-gray-700" />
+            <span className="absolute top-2 right-2.5 w-2 h-2 bg-primary rounded-full border border-white"></span>
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
