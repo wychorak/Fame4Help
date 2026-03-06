@@ -14,6 +14,11 @@ export default function RoleSelection() {
       className="flex flex-col h-full w-full bg-[#F8F9FA] px-6 py-8"
     >
       <div className="mt-8 mb-10 text-center">
+        <img 
+          src="https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/ChatGPT%20Image%206%20mar%202026,%2016_57_33.png" 
+          alt="Fame4Help Logo" 
+          className="w-20 h-20 object-contain mx-auto mb-4 rounded-2xl shadow-ios"
+        />
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-3">
           Witaj w Fame4Help
         </h1>
