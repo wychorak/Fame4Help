@@ -14,6 +14,7 @@ import Profile from "@/pages/Profile";
 import CreateOffer from "@/pages/CreateOffer";
 import Messages from "@/pages/Messages";
 import Search from "@/pages/Search";
+import Support from "@/pages/Support";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,6 +29,7 @@ function Router() {
         <Route path="/create" component={CreateOffer} />
         <Route path="/messages" component={Messages} />
         <Route path="/search" component={Search} />
+        <Route path="/support" component={Support} />
         <Route component={NotFound} />
       </Switch>
     </MobileLayout>
