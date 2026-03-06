@@ -31,6 +31,7 @@ function Router() {
         <Route path="/role" component={RoleSelection} />
         <Route path="/auth" component={Auth} />
         <Route path="/home" component={Home} />
+        <Route path="/profile/:id" component={Profile} />
         <Route path="/profile" component={Profile} />
         <Route path="/create" component={CreateOffer} />
         <Route path="/messages" component={Messages} />

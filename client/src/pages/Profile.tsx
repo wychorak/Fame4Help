@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Settings, Edit3, Heart, Megaphone, Tag } from "lucide-react";
+import { Settings, Edit3, Heart, Megaphone, Tag, ChevronLeft, MessageSquare } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 
@@ -19,25 +19,43 @@ function timeAgo(date: string | Date) {
 export default function Profile() {
   const [activeTab, setActiveTab] = useState("portfolio");
   const [, setLocation] = useLocation();
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
+  const params = useParams<{ id: string }>();
+  const viewingId = params.id;
+  const isOwnProfile = !viewingId || viewingId === authUser?.id;
 
-  const { data: userCampaigns = [] } = useQuery({
-    queryKey: ["user-campaigns", user?.id],
-    queryFn: () => api.getUserCampaigns(user!.id),
-    enabled: !!user,
+  const { data: viewedUser } = useQuery({
+    queryKey: ["user", viewingId],
+    queryFn: () => api.getUser(viewingId!),
+    enabled: !!viewingId && !isOwnProfile,
   });
 
-  if (!user) {
+  const profileUser = isOwnProfile ? authUser : viewedUser;
+
+  const { data: userCampaigns = [] } = useQuery({
+    queryKey: ["user-campaigns", profileUser?.id],
+    queryFn: () => api.getUserCampaigns(profileUser!.id),
+    enabled: !!profileUser,
+  });
+
+  if (!profileUser) {
+    if (!authUser && isOwnProfile) {
+      return (
+        <div className="flex flex-col h-full w-full items-center justify-center bg-white">
+          <p className="text-gray-500 mb-4">Zaloguj się, aby zobaczyć swój profil</p>
+          <button onClick={() => setLocation("/role")} className="text-primary font-semibold" data-testid="login-link">Zaloguj się</button>
+          <BottomNav />
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col h-full w-full items-center justify-center bg-white">
-        <p className="text-gray-500 mb-4">Zaloguj się, aby zobaczyć swój profil</p>
-        <button onClick={() => setLocation("/role")} className="text-primary font-semibold" data-testid="login-link">Zaloguj się</button>
-        <BottomNav />
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
 
-  const tabs = user.role === "brand"
+  const tabs = profileUser.role === "brand"
     ? [
         { key: "campaigns", label: "Ogłoszenia" },
         { key: "portfolio", label: "Portfolio" },
@@ -55,40 +73,69 @@ export default function Profile() {
         <div className="w-full h-full bg-gradient-to-br from-primary/20 to-blue-500/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-black/20" />
 
+        {!isOwnProfile && (
+          <button
+            onClick={() => window.history.back()}
+            className="absolute top-4 left-4 w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm"
+            data-testid="back-btn"
+          >
+            <ChevronLeft className="w-5 h-5 text-gray-700" />
+          </button>
+        )}
+
         <div className="absolute top-4 right-4 flex gap-2">
-          <button onClick={() => setLocation('/support')} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm relative group overflow-hidden">
-            <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity, duration: 2 }} className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <Heart className="w-5 h-5 text-red-500 fill-red-500" />
-          </button>
-          <button onClick={() => setLocation('/settings')} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm" data-testid="settings-btn">
-            <Settings className="w-5 h-5 text-gray-700" />
-          </button>
+          {isOwnProfile ? (
+            <>
+              <button onClick={() => setLocation('/support')} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm relative group overflow-hidden">
+                <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity, duration: 2 }} className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Heart className="w-5 h-5 text-red-500 fill-red-500" />
+              </button>
+              <button onClick={() => setLocation('/settings')} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm" data-testid="settings-btn">
+                <Settings className="w-5 h-5 text-gray-700" />
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setLocation(`/chat/${profileUser.id}`)}
+              className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm"
+              data-testid="chat-btn"
+            >
+              <MessageSquare className="w-5 h-5 text-primary" />
+            </button>
+          )}
         </div>
       </div>
 
       <div className="px-6 -mt-20 relative z-10">
         <div className="flex justify-between items-end mb-4">
           <div className="w-36 h-36 rounded-full border-[6px] border-white overflow-hidden shadow-sm bg-primary/10 relative flex items-center justify-center">
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+            {profileUser.avatar ? (
+              <img src={profileUser.avatar} alt={profileUser.name} className="w-full h-full object-cover" />
             ) : (
-              <span className="text-4xl font-bold text-primary">{user.name[0]}</span>
+              <span className="text-4xl font-bold text-primary">{profileUser.name[0]}</span>
             )}
-            <button className="absolute bottom-1 right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md">
-              <Edit3 className="w-4 h-4 text-gray-700" />
-            </button>
+            {isOwnProfile && (
+              <button className="absolute bottom-1 right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md">
+                <Edit3 className="w-4 h-4 text-gray-700" />
+              </button>
+            )}
           </div>
         </div>
 
         <div className="mb-6">
-          <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight" data-testid="profile-name">{user.name}</h1>
-          <p className="text-primary font-semibold text-sm mb-3" data-testid="profile-username">@{user.username}</p>
-          {user.bio && <p className="text-[15px] text-gray-600 leading-relaxed max-w-[95%]">{user.bio}</p>}
+          <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight" data-testid="profile-name">{profileUser.name}</h1>
+          <p className="text-primary font-semibold text-sm mb-3" data-testid="profile-username">@{profileUser.username}</p>
+          {profileUser.bio && <p className="text-[15px] text-gray-600 leading-relaxed max-w-[95%]">{profileUser.bio}</p>}
+          {!isOwnProfile && profileUser.role && (
+            <span className={`inline-block mt-2 text-xs font-semibold px-3 py-1 rounded-full ${profileUser.role === 'brand' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+              {profileUser.role === 'brand' ? 'Marka' : 'Twórca'}
+            </span>
+          )}
         </div>
 
-        {user.platforms && user.platforms.length > 0 && (
+        {profileUser.platforms && profileUser.platforms.length > 0 && (
           <div className="grid grid-cols-2 gap-3 mb-6">
-            {user.platforms.map((p: any, i: number) => (
+            {profileUser.platforms.map((p: any, i: number) => (
               <div key={i} className="bg-[#F8F9FA] p-4 rounded-2xl border border-gray-100/50">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="w-2 h-2 rounded-full bg-primary"></span>
@@ -100,19 +147,19 @@ export default function Profile() {
           </div>
         )}
 
-        {user.rateRange && (
+        {profileUser.rateRange && (
           <div className="bg-[#F8F9FA] p-4 rounded-2xl border border-gray-100/50 mb-6">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-blue-500"></span>
               <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">Stawka</p>
             </div>
-            <p className="text-xl font-black text-gray-900">{user.rateRange}</p>
+            <p className="text-xl font-black text-gray-900">{profileUser.rateRange}</p>
           </div>
         )}
 
-        {user.categories && user.categories.length > 0 && (
+        {profileUser.categories && profileUser.categories.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-8">
-            {user.categories.map((cat: string) => (
+            {profileUser.categories.map((cat: string) => (
               <span key={cat} className="text-sm font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-700">{cat}</span>
             ))}
           </div>
@@ -134,9 +181,9 @@ export default function Profile() {
 
         <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
           {activeTab === 'portfolio' ? (
-            user.photos && user.photos.length > 0 ? (
+            profileUser.photos && profileUser.photos.length > 0 ? (
               <div className="grid grid-cols-3 gap-2">
-                {user.photos.map((photo: string, i: number) => (
+                {profileUser.photos.map((photo: string, i: number) => (
                   <div key={i} className="aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
                     <img src={photo} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
                   </div>
@@ -187,7 +234,7 @@ export default function Profile() {
               <div className="text-center py-12">
                 <Megaphone className="w-10 h-10 text-gray-300 mx-auto mb-3" />
                 <p className="text-gray-400 font-medium">Brak ogłoszeń</p>
-                {user.role === "brand" && (
+                {isOwnProfile && profileUser.role === "brand" && (
                   <button onClick={() => setLocation("/create")} className="text-primary font-semibold text-sm mt-2" data-testid="create-campaign-link">
                     Dodaj pierwsze ogłoszenie
                   </button>
@@ -195,9 +242,9 @@ export default function Profile() {
               </div>
             )
           ) : (
-            user.achievements && user.achievements.length > 0 ? (
+            profileUser.achievements && profileUser.achievements.length > 0 ? (
               <div className="space-y-3">
-                {user.achievements.map((ach: any, i: number) => (
+                {profileUser.achievements.map((ach: any, i: number) => (
                   <div key={i} className="bg-white p-5 rounded-2xl shadow-ios border border-gray-50 flex items-center justify-between">
                     <span className="font-bold text-gray-900 text-lg">{ach.title}</span>
                     <span className="text-sm text-primary font-bold bg-primary/10 px-3 py-1.5 rounded-lg">{ach.year}</span>

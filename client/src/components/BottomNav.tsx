@@ -1,13 +1,17 @@
 import { useLocation } from "wouter";
-import { Home as HomeIcon, Search, PlusSquare, MessageCircle, User } from "lucide-react";
+import { Home as HomeIcon, Search, PlusSquare, MessageCircle, User, Heart } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 export function BottomNav() {
   const [location, setLocation] = useLocation();
+  const { user } = useAuth();
 
   const navItems = [
     { id: "home", path: "/home", icon: HomeIcon, label: "Główna" },
     { id: "search", path: "/search", icon: Search, label: "Szukaj" },
-    { id: "create", path: "/create", icon: PlusSquare, label: "Dodaj" },
+    user?.role === 'influencer' 
+      ? { id: "support", path: "/support", icon: Heart, label: "Wsparcie" }
+      : { id: "create", path: "/create", icon: PlusSquare, label: "Dodaj" },
     { id: "messages", path: "/messages", icon: MessageCircle, label: "Czaty" },
     { id: "profile", path: "/profile", icon: User, label: "Profil" },
   ];

@@ -235,11 +235,32 @@ export async function registerRoutes(
   });
 
   app.patch("/api/applications/:id/status", requireAuth, async (req, res) => {
-    const { status } = req.body;
-    if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
-    const app = await storage.updateApplicationStatus(req.params.id, status);
-    if (!app) return res.status(404).json({ message: "Application not found" });
-    res.json(convertKeys(app));
+    try {
+      const { status } = req.body;
+      if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
+      
+      const app = await storage.updateApplicationStatus(req.params.id, status);
+      if (!app) return res.status(404).json({ message: "Application not found" });
+
+      // Auto-send system message to influencer
+      const campaign = await storage.getCampaign(app.campaign_id);
+      if (campaign) {
+        const title = campaign.title;
+        const text = status === "accepted" 
+          ? `🎉 Gratulacje! Twoje zgłoszenie do kampanii '${title}' zostało zaakceptowane! Możesz teraz rozpocząć współpracę.`
+          : `Niestety, Twoje zgłoszenie do kampanii '${title}' zostało odrzucone. Nie zrażaj się i próbuj dalej!`;
+
+        await storage.createMessage({
+          senderId: req.session.userId!,
+          receiverId: app.influencer_id,
+          text
+        });
+      }
+
+      res.json(convertKeys(app));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
   });
 
   // ============ MESSAGES ============

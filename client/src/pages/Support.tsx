@@ -1,19 +1,9 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
 import { BottomNav } from "@/components/BottomNav";
-import { Heart, Coffee, Star, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Heart, Star, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Support() {
-  const [selectedAmount, setSelectedAmount] = useState<number | null>(25);
-
-  const amounts = [
-    { value: 10, icon: Coffee, label: "Kawa" },
-    { value: 25, icon: Heart, label: "Wsparcie" },
-    { value: 50, icon: Star, label: "Super Fan" },
-    { value: 100, icon: Shield, label: "Mecenas" },
-  ];
-
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
       {/* Hero Section */}
@@ -86,48 +76,28 @@ export default function Support() {
           transition={{ delay: 0.4 }}
           className="space-y-4"
         >
-          <h3 className="font-bold text-gray-900 px-1">Wybierz kwotę wsparcia</h3>
-          
-          <div className="grid grid-cols-2 gap-3">
-            {amounts.map((amount) => {
-              const isSelected = selectedAmount === amount.value;
-              return (
-                <button
-                  key={amount.value}
-                  onClick={() => setSelectedAmount(amount.value)}
-                  className={`relative p-4 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-2 ${
-                    isSelected 
-                      ? 'border-primary bg-primary/5 shadow-md shadow-primary/10' 
-                      : 'border-gray-100 bg-white hover:border-primary/30 hover:bg-gray-50'
-                  }`}
-                >
-                  <amount.icon className={`w-6 h-6 ${isSelected ? 'text-primary' : 'text-gray-400'}`} />
-                  <div className="text-center">
-                    <div className={`font-bold text-lg ${isSelected ? 'text-primary' : 'text-gray-900'}`}>
-                      {amount.value} zł
-                    </div>
-                    <div className={`text-xs font-semibold ${isSelected ? 'text-primary/70' : 'text-gray-400'}`}>
-                      {amount.label}
-                    </div>
-                  </div>
-                  {isSelected && (
-                    <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary rounded-full flex items-center justify-center border-2 border-white">
-                      <CheckCircle2 className="w-4 h-4 text-white" />
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <div className="bg-white rounded-3xl p-6 shadow-ios border border-gray-100 text-center space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+              <Heart className="w-8 h-8 text-primary fill-primary" />
+            </div>
+            
+            <div className="space-y-2">
+              <h3 className="font-bold text-xl text-gray-900">Wesprzyj nas dowolną kwotą</h3>
+              <p className="text-sm text-gray-500 leading-relaxed font-medium">
+                Kliknięcie w przycisk przeniesie Cię do bezpiecznej płatności Stripe, gdzie możesz wpisać dowolną kwotę wsparcia.
+              </p>
+            </div>
 
-          <div className="pt-4">
             <Button 
+              data-testid="button-support-stripe"
+              onClick={() => window.open("https://buy.stripe.com/4gM9AVc7E4Yvfd42WZ5os00", "_blank")}
               className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 hover:bg-gray-800 text-white shadow-lg flex items-center justify-center gap-2"
             >
-              Wesprzyj {selectedAmount} zł przez Stripe
+              Wesprzyj przez Stripe
               <ArrowRight className="w-5 h-5" />
             </Button>
-            <p className="text-xs text-center text-gray-400 mt-3 font-medium flex items-center justify-center gap-1.5">
+
+            <p className="text-xs text-center text-gray-400 font-medium flex items-center justify-center gap-1.5">
               <Shield className="w-3.5 h-3.5" />
               Bezpieczne płatności obsługuje Stripe
             </p>
