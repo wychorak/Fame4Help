@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { registerSchema, loginSchema, insertCampaignSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
+import { registerSchema, loginSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -102,9 +102,21 @@ export async function registerRoutes(
 
   app.patch("/api/users/me", requireAuth, async (req, res) => {
     try {
-      const parsed = updateProfileSchema.safeParse(req.body);
-      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
-      const user = await storage.updateUser(req.session.userId!, parsed.data);
+      const body = req.body;
+      const updateData: any = {};
+      if (body.username !== undefined) updateData.username = body.username;
+      if (body.name !== undefined) updateData.name = body.name;
+      if (body.bio !== undefined) updateData.bio = body.bio;
+      if (body.avatar !== undefined) updateData.avatar = body.avatar;
+      if (body.categories !== undefined) updateData.categories = body.categories;
+      if (body.platforms !== undefined) updateData.platforms = body.platforms;
+      if (body.rateRange !== undefined) updateData.rate_range = body.rateRange;
+      if (body.photos !== undefined) updateData.photos = body.photos;
+      if (body.achievements !== undefined) updateData.achievements = body.achievements;
+      if (body.contactEmail !== undefined) updateData.contact_email = body.contactEmail;
+      if (body.socialLinks !== undefined) updateData.social_links = body.socialLinks;
+
+      const user = await storage.updateUser(req.session.userId!, updateData);
       if (!user) return res.status(404).json({ message: "User not found" });
       const { password: _, ...safeUser } = user;
       res.json(safeUser);
@@ -116,7 +128,7 @@ export async function registerRoutes(
   app.get("/api/users", async (req, res) => {
     const { q, role } = req.query;
     const results = await storage.searchUsers(String(q || ""), role ? String(role) : undefined);
-    res.json(results.map(({ password: _, ...u }) => u));
+    res.json(results.map(({ password: _, ...u }: any) => u));
   });
 
   // ============ CAMPAIGNS ============
@@ -126,7 +138,7 @@ export async function registerRoutes(
       category: category ? String(category) : undefined,
       compensationType: type ? String(type) : undefined,
     });
-    res.json(result.map(c => {
+    res.json(result.map((c: any) => {
       const { password: _, ...brand } = c.brand;
       return { ...c, brand };
     }));
@@ -140,9 +152,21 @@ export async function registerRoutes(
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const parsed = insertCampaignSchema.safeParse({ ...req.body, brandId: req.session.userId });
-      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
-      const campaign = await storage.createCampaign(parsed.data);
+      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image } = req.body;
+      if (!title || !description || !compensationType) {
+        return res.status(400).json({ message: "Title, description and compensation type are required" });
+      }
+      const campaign = await storage.createCampaign({
+        brand_id: req.session.userId,
+        title,
+        description,
+        categories: categories || [],
+        requirements: requirements || [],
+        compensation_type: compensationType,
+        compensation_value: compensationValue || null,
+        compensation_description: compensationDescription || null,
+        image: image || null,
+      });
       res.status(201).json(campaign);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -168,7 +192,7 @@ export async function registerRoutes(
 
   app.get("/api/applications/campaign/:campaignId", requireAuth, async (req, res) => {
     const apps = await storage.getApplicationsByCampaign(req.params.campaignId);
-    res.json(apps.map(a => {
+    res.json(apps.map((a: any) => {
       const { password: _, ...inf } = a.influencer;
       return { ...a, influencer: inf };
     }));
@@ -190,7 +214,7 @@ export async function registerRoutes(
   // ============ MESSAGES ============
   app.get("/api/messages/conversations", requireAuth, async (req, res) => {
     const convos = await storage.getConversations(req.session.userId!);
-    res.json(convos.map(c => {
+    res.json(convos.map((c: any) => {
       const { password: _, ...user } = c.user;
       return { ...c, user };
     }));
