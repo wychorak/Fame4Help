@@ -42,7 +42,6 @@ export default function Profile() {
 
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
-    { key: "achievements", label: "Osiągnięcia" },
   ];
 
   return (
@@ -151,31 +150,16 @@ export default function Profile() {
         </div>
 
         <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-          {activeTab === 'portfolio' ? (
-            profileUser.photos && profileUser.photos.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2">
-                {profileUser.photos.map((photo: string, i: number) => (
-                  <div key={i} className="aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
-                    <img src={photo} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
-            )
+          {profileUser.photos && profileUser.photos.length > 0 ? (
+            <div className="grid grid-cols-3 gap-2">
+              {profileUser.photos.map((photo: string, i: number) => (
+                <div key={i} className="aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
+                  <img src={photo} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                </div>
+              ))}
+            </div>
           ) : (
-            profileUser.achievements && profileUser.achievements.length > 0 ? (
-              <div className="space-y-3">
-                {profileUser.achievements.map((ach: any, i: number) => (
-                  <div key={i} className="bg-white p-5 rounded-2xl shadow-ios border border-gray-50 flex items-center justify-between">
-                    <span className="font-bold text-gray-900 text-lg">{ach.title}</span>
-                    <span className="text-sm text-primary font-bold bg-primary/10 px-3 py-1.5 rounded-lg">{ach.year}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak osiągnięć</p></div>
-            )
+            <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
           )}
         </motion.div>
       </div>

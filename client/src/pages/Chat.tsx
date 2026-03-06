@@ -90,7 +90,10 @@ export default function Chat() {
   };
 
   const isSystemMessage = (text: string) => {
-    return text.includes("🎉") || (text.includes("zgłoszenie") && text.includes("kampanii"));
+    const lowerText = text.toLowerCase();
+    return text.includes("🎉") || 
+           (lowerText.includes("zgłoszenie") && lowerText.includes("kampanii")) ||
+           lowerText.includes("spam");
   };
 
   return (
