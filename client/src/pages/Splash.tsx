@@ -31,7 +31,7 @@ export default function Splash() {
         }}
         className="w-40 h-40 bg-white shadow-ios-lg rounded-[32px] flex items-center justify-center p-2 mb-6"
       >
-        {/* Using the attached logo image */}
+        {/* TUTAJ_ZDJECIE_logo_aplikacji */}
         <img 
           src="/@assets/ChatGPT_Image_6_mar_2026,_16_57_33_1772812828422.png" 
           alt="Fame4Help Logo" 

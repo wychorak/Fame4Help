@@ -13,6 +13,20 @@ declare module "express-session" {
   }
 }
 
+function snakeToCamel(str: string): string {
+  return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+function convertKeys(obj: any): any {
+  if (Array.isArray(obj)) return obj.map(convertKeys);
+  if (obj !== null && typeof obj === "object" && !(obj instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(obj).map(([k, v]) => [snakeToCamel(k), convertKeys(v)])
+    );
+  }
+  return obj;
+}
+
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session?.userId) {
     return res.status(401).json({ message: "Not authenticated" });
@@ -53,7 +67,7 @@ export async function registerRoutes(
 
       req.session.userId = user.id;
       const { password: _, ...safeUser } = user;
-      res.status(201).json(safeUser);
+      res.status(201).json(convertKeys(safeUser));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -72,7 +86,7 @@ export async function registerRoutes(
 
       req.session.userId = user.id;
       const { password: _, ...safeUser } = user;
-      res.json(safeUser);
+      res.json(convertKeys(safeUser));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -89,7 +103,7 @@ export async function registerRoutes(
     const user = await storage.getUser(req.session.userId);
     if (!user) return res.status(401).json({ message: "Not authenticated" });
     const { password: _, ...safeUser } = user;
-    res.json(safeUser);
+    res.json(convertKeys(safeUser));
   });
 
   // ============ USERS ============
@@ -97,7 +111,7 @@ export async function registerRoutes(
     const user = await storage.getUser(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
     const { password: _, ...safeUser } = user;
-    res.json(safeUser);
+    res.json(convertKeys(safeUser));
   });
 
   app.patch("/api/users/me", requireAuth, async (req, res) => {
@@ -119,7 +133,7 @@ export async function registerRoutes(
       const user = await storage.updateUser(req.session.userId!, updateData);
       if (!user) return res.status(404).json({ message: "User not found" });
       const { password: _, ...safeUser } = user;
-      res.json(safeUser);
+      res.json(convertKeys(safeUser));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -128,7 +142,7 @@ export async function registerRoutes(
   app.get("/api/users", async (req, res) => {
     const { q, role } = req.query;
     const results = await storage.searchUsers(String(q || ""), role ? String(role) : undefined);
-    res.json(results.map(({ password: _, ...u }: any) => u));
+    res.json(convertKeys(results.map(({ password: _, ...u }: any) => u)));
   });
 
   // ============ CAMPAIGNS ============
@@ -138,16 +152,16 @@ export async function registerRoutes(
       category: category ? String(category) : undefined,
       compensationType: type ? String(type) : undefined,
     });
-    res.json(result.map((c: any) => {
+    res.json(convertKeys(result.map((c: any) => {
       const { password: _, ...brand } = c.brand;
       return { ...c, brand };
-    }));
+    })));
   });
 
   app.get("/api/campaigns/:id", async (req, res) => {
     const campaign = await storage.getCampaign(req.params.id);
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
-    res.json(campaign);
+    res.json(convertKeys(campaign));
   });
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
@@ -167,7 +181,7 @@ export async function registerRoutes(
         compensation_description: compensationDescription || null,
         image: image || null,
       });
-      res.status(201).json(campaign);
+      res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -175,7 +189,7 @@ export async function registerRoutes(
 
   app.get("/api/campaigns/brand/me", requireAuth, async (req, res) => {
     const result = await storage.getCampaignsByBrand(req.session.userId!);
-    res.json(result);
+    res.json(convertKeys(result));
   });
 
   // ============ APPLICATIONS ============
@@ -184,7 +198,7 @@ export async function registerRoutes(
       const { campaignId } = req.body;
       if (!campaignId) return res.status(400).json({ message: "campaignId required" });
       const app = await storage.createApplication({ campaignId, influencerId: req.session.userId! });
-      res.status(201).json(app);
+      res.status(201).json(convertKeys(app));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -192,15 +206,15 @@ export async function registerRoutes(
 
   app.get("/api/applications/campaign/:campaignId", requireAuth, async (req, res) => {
     const apps = await storage.getApplicationsByCampaign(req.params.campaignId);
-    res.json(apps.map((a: any) => {
+    res.json(convertKeys(apps.map((a: any) => {
       const { password: _, ...inf } = a.influencer;
       return { ...a, influencer: inf };
-    }));
+    })));
   });
 
   app.get("/api/applications/me", requireAuth, async (req, res) => {
     const apps = await storage.getApplicationsByInfluencer(req.session.userId!);
-    res.json(apps);
+    res.json(convertKeys(apps));
   });
 
   app.patch("/api/applications/:id/status", requireAuth, async (req, res) => {
@@ -208,22 +222,22 @@ export async function registerRoutes(
     if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
     const app = await storage.updateApplicationStatus(req.params.id, status);
     if (!app) return res.status(404).json({ message: "Application not found" });
-    res.json(app);
+    res.json(convertKeys(app));
   });
 
   // ============ MESSAGES ============
   app.get("/api/messages/conversations", requireAuth, async (req, res) => {
     const convos = await storage.getConversations(req.session.userId!);
-    res.json(convos.map((c: any) => {
+    res.json(convertKeys(convos.map((c: any) => {
       const { password: _, ...user } = c.user;
       return { ...c, user };
-    }));
+    })));
   });
 
   app.get("/api/messages/:userId", requireAuth, async (req, res) => {
     const msgs = await storage.getMessages(req.session.userId!, req.params.userId);
     await storage.markMessagesRead(req.params.userId, req.session.userId!);
-    res.json(msgs);
+    res.json(convertKeys(msgs));
   });
 
   app.post("/api/messages", requireAuth, async (req, res) => {
@@ -235,7 +249,7 @@ export async function registerRoutes(
         receiverId: parsed.data.receiverId,
         text: parsed.data.text,
       });
-      res.status(201).json(msg);
+      res.status(201).json(convertKeys(msg));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

@@ -4,18 +4,29 @@ A premium mobile marketplace connecting emerging brands with influencers and con
 
 ## Tech Stack
 - **Frontend**: React + TypeScript, Vite, TailwindCSS v4, Framer Motion, Wouter routing
-- **Backend**: Express.js, PostgreSQL, Drizzle ORM, Express Sessions
+- **Backend**: Express.js, Supabase (PostgreSQL), Express Sessions
 - **Auth**: Email/password with bcryptjs, express-session with connect-pg-simple
+- **Database**: Supabase PostgreSQL via @supabase/supabase-js client
 
 ## Database
-PostgreSQL with Drizzle ORM. Tables: users, campaigns, applications, messages, favorites.
+Supabase PostgreSQL. Tables: users, campaigns, applications, messages, favorites.
+Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
+
+## Environment Variables
+- `SUPABASE_URL` - Supabase project URL
+- `SUPABASE_ANON_KEY` - Supabase anon/public key
+- `SUPABASE_PUBLISHABLE_KEY` - Supabase publishable key
+- `SUPABASE_SECRET_KEY` - Supabase secret key
+- `DATABASE_URL` - Replit PostgreSQL (used for session store only)
 
 ## Project Structure
 - `client/src/pages/` - All page components (Splash, RoleSelection, Auth, Home, Profile, CreateOffer, Messages, Chat, Search, Settings, Support, CreateProfile)
 - `client/src/components/` - Shared components (MobileLayout, BottomNav, UI components)
 - `client/src/hooks/` - Custom hooks (useAuth, use-toast, use-mobile)
 - `client/src/lib/` - API client, query client, utils
-- `server/` - Express server, routes, storage, db connection
+- `server/supabase.ts` - Supabase client initialization
+- `server/storage.ts` - SupabaseStorage class implementing IStorage interface
+- `server/routes.ts` - Express API routes with snake_case to camelCase conversion
 - `shared/schema.ts` - Drizzle schema definitions and Zod validation
 
 ## Key Features
@@ -31,3 +42,6 @@ PostgreSQL with Drizzle ORM. Tables: users, campaigns, applications, messages, f
 - iOS-inspired mobile UI with MobileLayout wrapper
 - Inter font family
 - Soft shadows, 16-24px border radius
+
+## Placeholder Images
+- All placeholder image files are tagged with `TUTAJ_ZDJECIE_*opis*` comments in the code
