@@ -19,8 +19,6 @@ export default function Settings() {
       title: "PREFERENCJE",
       items: [
         { icon: Bell, label: "Powiadomienia push", type: "toggle" as const, color: "bg-purple-100 text-purple-600", state: true },
-        { icon: Moon, label: "Tryb ciemny", type: "toggle" as const, color: "bg-gray-800 text-white", state: false },
-        { icon: Palette, label: "Wygląd aplikacji", type: "link" as const, color: "bg-pink-100 text-pink-600" },
       ]
     },
     {
