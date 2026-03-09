@@ -38,10 +38,12 @@ export default function CampaignDetail() {
     enabled: !!params.id,
   });
 
+  const isOwner = user && campaign && campaign.brandId === user.id;
+
   const { data: applications = [], isLoading: appsLoading } = useQuery({
     queryKey: ["campaign-applications", params.id],
     queryFn: () => api.getCampaignApplications(params.id!),
-    enabled: !!params.id && !!user,
+    enabled: !!params.id && !!isOwner,
   });
 
   const statusMutation = useMutation({
@@ -52,8 +54,6 @@ export default function CampaignDetail() {
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
-
-  const isOwner = user && campaign && campaign.brandId === user.id;
 
   const filteredApps = applications
     .filter((a: any) => statusFilter === "all" || a.status === statusFilter)
@@ -92,27 +92,29 @@ export default function CampaignDetail() {
         </div>
       </div>
 
-      <div className="flex border-b border-gray-100 bg-white">
-        <button
-          onClick={() => setActiveTab("details")}
-          data-testid="tab-details"
-          className={`flex-1 py-3 text-sm font-bold transition-colors relative ${activeTab === "details" ? "text-gray-900" : "text-gray-400"}`}
-        >
-          Szczegóły
-          {activeTab === "details" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
-        </button>
-        <button
-          onClick={() => setActiveTab("applicants")}
-          data-testid="tab-applicants"
-          className={`flex-1 py-3 text-sm font-bold transition-colors relative flex items-center justify-center gap-1.5 ${activeTab === "applicants" ? "text-gray-900" : "text-gray-400"}`}
-        >
-          Zgłoszenia
-          {applications.length > 0 && (
-            <span className="bg-primary text-white text-xs font-bold rounded-full px-1.5 py-0.5 min-w-[20px] text-center">{applications.length}</span>
-          )}
-          {activeTab === "applicants" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
-        </button>
-      </div>
+      {isOwner && (
+        <div className="flex border-b border-gray-100 bg-white">
+          <button
+            onClick={() => setActiveTab("details")}
+            data-testid="tab-details"
+            className={`flex-1 py-3 text-sm font-bold transition-colors relative ${activeTab === "details" ? "text-gray-900" : "text-gray-400"}`}
+          >
+            Szczegóły
+            {activeTab === "details" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
+          </button>
+          <button
+            onClick={() => setActiveTab("applicants")}
+            data-testid="tab-applicants"
+            className={`flex-1 py-3 text-sm font-bold transition-colors relative flex items-center justify-center gap-1.5 ${activeTab === "applicants" ? "text-gray-900" : "text-gray-400"}`}
+          >
+            Zgłoszenia
+            {applications.length > 0 && (
+              <span className="bg-primary text-white text-xs font-bold rounded-full px-1.5 py-0.5 min-w-[20px] text-center">{applications.length}</span>
+            )}
+            {activeTab === "applicants" && <motion.div layoutId="campaign-tab" className="absolute bottom-0 left-[15%] right-[15%] h-0.5 bg-primary rounded-t-full" />}
+          </button>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto">
         {activeTab === "details" ? (

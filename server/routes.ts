@@ -233,6 +233,11 @@ export async function registerRoutes(
   });
 
   app.get("/api/applications/campaign/:campaignId", requireAuth, async (req, res) => {
+    const campaign = await storage.getCampaign(req.params.campaignId);
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    if (campaign.brand_id !== req.session.userId) {
+      return res.status(403).json({ message: "Tylko autor ogłoszenia może zobaczyć zgłoszenia" });
+    }
     const apps = await storage.getApplicationsByCampaign(req.params.campaignId);
     res.json(convertKeys(apps.map((a: any) => {
       const { password: _, ...inf } = a.influencer;
