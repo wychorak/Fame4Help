@@ -20,7 +20,6 @@ export default function CreateProfile() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
-  const [rateRange, setRateRange] = useState("0-100");
   const [followersRange, setFollowersRange] = useState("");
   const [instagram, setInstagram] = useState("");
   const [tiktok, setTiktok] = useState("");
@@ -37,7 +36,7 @@ export default function CreateProfile() {
       if (instagram) platforms.push({ name: "Instagram", url: instagram, followers: "" });
       if (tiktok) platforms.push({ name: "TikTok", url: tiktok, followers: "" });
       if (youtube) platforms.push({ name: "YouTube", url: youtube, followers: "" });
-      return api.updateProfile({ username: username || undefined, bio, categories, rateRange, followersRange: followersRange || undefined, platforms, socialLinks: { instagram, tiktok, youtube } });
+      return api.updateProfile({ username: username || undefined, bio, categories, followersRange: followersRange || undefined, platforms, socialLinks: { instagram, tiktok, youtube } });
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
@@ -143,15 +142,6 @@ export default function CreateProfile() {
                   {FOLLOWERS_RANGES.map(r => (
                     <option key={r} value={r}>{r}</option>
                   ))}
-                </select>
-              </div>
-              <div className="space-y-1.5 mt-6">
-                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Zakres stawek (PLN)</label>
-                <select value={rateRange} onChange={(e) => setRateRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none">
-                  <option value="0-100">Barter / 0-100</option>
-                  <option value="100-500">100-500</option>
-                  <option value="500-2000">500-2000</option>
-                  <option value="2000+">2000+</option>
                 </select>
               </div>
               <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30">
