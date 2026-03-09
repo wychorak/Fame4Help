@@ -223,6 +223,7 @@ export async function registerRoutes(
           senderId: req.session.userId!,
           receiverId: campaign.brand_id,
           text: message.trim(),
+          campaignId,
         });
       }
 
@@ -258,7 +259,6 @@ export async function registerRoutes(
       const app = await storage.updateApplicationStatus(req.params.id, status);
       if (!app) return res.status(404).json({ message: "Application not found" });
 
-      // Auto-send system message to influencer
       const campaign = await storage.getCampaign(app.campaign_id);
       if (campaign) {
         const title = campaign.title;
@@ -269,7 +269,8 @@ export async function registerRoutes(
         await storage.createMessage({
           senderId: req.session.userId!,
           receiverId: app.influencer_id,
-          text
+          text,
+          campaignId: app.campaign_id,
         });
       }
 
@@ -288,6 +289,12 @@ export async function registerRoutes(
     })));
   });
 
+  app.get("/api/messages/campaign-context/:userId", requireAuth, async (req, res) => {
+    const app = await storage.getAcceptedApplicationBetween(req.session.userId!, req.params.userId);
+    if (!app) return res.json(null);
+    res.json(convertKeys(app));
+  });
+
   app.get("/api/messages/:userId", requireAuth, async (req, res) => {
     const msgs = await storage.getMessages(req.session.userId!, req.params.userId);
     await storage.markMessagesRead(req.params.userId, req.session.userId!);
@@ -298,6 +305,13 @@ export async function registerRoutes(
     try {
       const parsed = insertMessageSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+
+      const receiverId = parsed.data.receiverId;
+      const acceptedApp = await storage.getAcceptedApplicationBetween(req.session.userId!, receiverId);
+      if (!acceptedApp) {
+        return res.status(403).json({ message: "Możesz pisać tylko z osobami, z którymi masz zaakceptowaną współpracę." });
+      }
+
       const msg = await storage.createMessage({
         senderId: req.session.userId!,
         receiverId: parsed.data.receiverId,

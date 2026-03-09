@@ -35,6 +35,9 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Application system with message (auto-sends message to brand when applying)
 - Auto-notification on accept/reject: system message sent to influencer in chat
 - Campaign detail page (/campaign/:id) with applicants list, filtering by status, sorting
+- Chat restricted to campaign owner + accepted applicant only; shows campaign context banner
+- Messages table includes campaign_id for context tracking
+- Conversations list shows campaign name alongside user info
 - Real-time messaging with date separators, system message styling, options menu (delete/report/block with toast feedback)
 - User search
 - Favorites
@@ -53,7 +56,7 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Soft shadows, 16-24px border radius
 - HTML lang="pl", theme-color meta tag
 - Profile: compact avatar (w-32 h-32, border-4), inline platforms/rate display
-- Profile tabs: Portfolio, Ogłoszenia (campaigns by brandId)
+- Profile tabs: Portfolio, Ogłoszenia, Polubione (own profile only)
 - Follower count ranges on creator profiles (selected during profile creation)
 - Campaigns can set minimum follower requirement; creators below the minimum are blocked from applying
 

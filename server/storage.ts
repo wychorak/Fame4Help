@@ -17,8 +17,9 @@ export interface IStorage {
   updateApplicationStatus(id: string, status: string): Promise<any | undefined>;
   getConversations(userId: string): Promise<any[]>;
   getMessages(userId1: string, userId2: string): Promise<any[]>;
-  createMessage(data: { senderId: string; receiverId: string; text: string }): Promise<any>;
+  createMessage(data: { senderId: string; receiverId: string; text: string; campaignId?: string }): Promise<any>;
   markMessagesRead(senderId: string, receiverId: string): Promise<void>;
+  getAcceptedApplicationBetween(userId1: string, userId2: string): Promise<any | null>;
   toggleFavorite(userId: string, campaignId: string): Promise<boolean>;
   getFavorites(userId: string): Promise<string[]>;
   getFavoriteCounts(): Promise<Record<string, number>>;
@@ -151,7 +152,10 @@ export class SupabaseStorage implements IStorage {
     const result = [];
     for (const [otherId, data] of conversationMap) {
       const { data: user } = await supabase.from("users").select("*").eq("id", otherId).single();
-      if (user) result.push({ user, ...data });
+      if (user) {
+        const acceptedApp = await this.getAcceptedApplicationBetween(userId, otherId);
+        result.push({ user, ...data, campaignTitle: acceptedApp?.campaign?.title || null });
+      }
     }
     return result;
   }
@@ -165,14 +169,41 @@ export class SupabaseStorage implements IStorage {
     return data || [];
   }
 
-  async createMessage(data: { senderId: string; receiverId: string; text: string }) {
-    const { data: msg, error } = await supabase.from("messages").insert({
+  async createMessage(data: { senderId: string; receiverId: string; text: string; campaignId?: string }) {
+    const insertData: any = {
       sender_id: data.senderId,
       receiver_id: data.receiverId,
       text: data.text,
-    }).select().single();
+    };
+    if (data.campaignId) insertData.campaign_id = data.campaignId;
+    const { data: msg, error } = await supabase.from("messages").insert(insertData).select().single();
     if (error) throw new Error(error.message);
     return msg;
+  }
+
+  async getAcceptedApplicationBetween(userId1: string, userId2: string) {
+    const { data: app1 } = await supabase.from("applications")
+      .select("*, campaign:campaigns!applications_campaign_id_fkey(*)")
+      .eq("status", "accepted")
+      .eq("influencer_id", userId1)
+      .in("campaign_id", 
+        (await supabase.from("campaigns").select("id").eq("brand_id", userId2)).data?.map((c: any) => c.id) || []
+      )
+      .limit(1);
+
+    if (app1 && app1.length > 0) return app1[0];
+
+    const { data: app2 } = await supabase.from("applications")
+      .select("*, campaign:campaigns!applications_campaign_id_fkey(*)")
+      .eq("status", "accepted")
+      .eq("influencer_id", userId2)
+      .in("campaign_id",
+        (await supabase.from("campaigns").select("id").eq("brand_id", userId1)).data?.map((c: any) => c.id) || []
+      )
+      .limit(1);
+
+    if (app2 && app2.length > 0) return app2[0];
+    return null;
   }
 
   async markMessagesRead(senderId: string, receiverId: string) {

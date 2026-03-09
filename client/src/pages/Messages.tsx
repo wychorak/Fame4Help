@@ -1,5 +1,5 @@
 import { BottomNav } from "@/components/BottomNav";
-import { Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon, Briefcase } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -67,12 +67,18 @@ export default function Messages() {
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-baseline mb-1">
+                <div className="flex justify-between items-baseline mb-0.5">
                   <h3 className="font-semibold text-gray-900 truncate">{convo.user.name}</h3>
                   <span className={`text-xs whitespace-nowrap ml-2 ${convo.unreadCount > 0 ? 'text-primary font-bold' : 'text-gray-400 font-medium'}`}>
                     {convo.lastMessage?.createdAt ? timeLabel(convo.lastMessage.createdAt) : ""}
                   </span>
                 </div>
+                {convo.campaignTitle && (
+                  <div className="flex items-center gap-1 mb-0.5">
+                    <Briefcase className="w-3 h-3 text-primary" />
+                    <span className="text-[11px] font-semibold text-primary truncate">{convo.campaignTitle}</span>
+                  </div>
+                )}
                 <p className={`text-sm truncate ${convo.unreadCount > 0 ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
                   {convo.lastMessage?.text || ""}
                 </p>

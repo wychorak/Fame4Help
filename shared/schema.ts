@@ -69,6 +69,7 @@ export const messages = pgTable("messages", {
   senderId: varchar("sender_id").notNull().references(() => users.id),
   receiverId: varchar("receiver_id").notNull().references(() => users.id),
   text: text("text").notNull(),
+  campaignId: varchar("campaign_id").references(() => campaigns.id),
   createdAt: timestamp("created_at").defaultNow(),
   read: boolean("read").default(false),
 });
