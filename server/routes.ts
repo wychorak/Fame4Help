@@ -45,9 +45,15 @@ export async function registerRoutes(
     session({
       store: new PgStore({ pool, createTableIfMissing: true }),
       secret: process.env.SESSION_SECRET || "fame4help-secret-key-change-in-prod",
-      resave: false,
+      resave: true,
       saveUninitialized: false,
-      cookie: { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: true, secure: false },
+      rolling: true,
+      cookie: { 
+        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax"
+      },
     })
   );
 
