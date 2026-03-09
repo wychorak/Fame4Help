@@ -23,6 +23,13 @@ export default function Profile() {
 
   const profileUser = isOwnProfile ? authUser : viewedUser;
 
+  const { data: userCampaigns } = useQuery({
+    queryKey: ["user-campaigns", profileUser?.id],
+    queryFn: () => api.getCampaigns(),
+    select: (data) => data.filter((c: any) => c.brandId === profileUser?.id),
+    enabled: !!profileUser?.id,
+  });
+
   if (!profileUser) {
     if (!authUser && isOwnProfile) {
       return (
@@ -39,13 +46,6 @@ export default function Profile() {
       </div>
     );
   }
-
-  const { data: userCampaigns } = useQuery({
-    queryKey: ["user-campaigns", profileUser.id],
-    queryFn: () => api.getCampaigns(), // In a real app, this would be a filtered endpoint
-    select: (data) => data.filter((c: any) => c.brandId === profileUser.id),
-    enabled: !!profileUser.id,
-  });
 
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
