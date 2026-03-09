@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Filter, Star, Heart, Share2, Tag, X, Send, Users } from "lucide-react";
+import { Filter, Star, Heart, Share2, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,6 +39,7 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeFilter, setActiveFilter] = useState("Wszystkie");
+  const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
   const [applyModal, setApplyModal] = useState<{ campaignId: string; brandName: string } | null>(null);
   const [applyMessage, setApplyMessage] = useState("");
 
@@ -62,6 +63,11 @@ export default function Home() {
     enabled: !!user,
   });
 
+  const { data: favCounts = {} } = useQuery({
+    queryKey: ["favoriteCounts"],
+    queryFn: api.getFavoriteCounts,
+  });
+
   const applyMutation = useMutation({
     mutationFn: (data: { campaignId: string; message?: string }) => api.apply(data),
     onSuccess: () => {
@@ -74,7 +80,17 @@ export default function Home() {
 
   const favMutation = useMutation({
     mutationFn: (campaignId: string) => api.toggleFavorite(campaignId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["favorites"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      queryClient.invalidateQueries({ queryKey: ["favoriteCounts"] });
+    },
+  });
+
+  const sortedCampaigns = [...campaigns].sort((a: any, b: any) => {
+    if (sortBy === "popular") {
+      return (favCounts[b.id] || 0) - (favCounts[a.id] || 0);
+    }
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
   const handleApplyClick = (campaignId: string, brandName: string) => {
@@ -119,6 +135,14 @@ export default function Home() {
             </button>
           ))}
         </div>
+        <div className="flex gap-2 mt-2">
+          <button onClick={() => setSortBy("newest")} data-testid="sort-newest" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${sortBy === "newest" ? "bg-primary/10 text-primary border border-primary/30" : "bg-white text-gray-500 border border-gray-200"}`}>
+            <ArrowDownUp className="w-3 h-3" /> Najnowsze
+          </button>
+          <button onClick={() => setSortBy("popular")} data-testid="sort-popular" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${sortBy === "popular" ? "bg-primary/10 text-primary border border-primary/30" : "bg-white text-gray-500 border border-gray-200"}`}>
+            <Heart className="w-3 h-3" /> Najpopularniejsze
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-24 space-y-5">
@@ -132,7 +156,7 @@ export default function Home() {
             <p className="text-xs text-gray-400 mt-1">Sprawdź później lub zmień filtry</p>
           </div>
         ) : (
-          campaigns.map((offer: any, index: number) => (
+          sortedCampaigns.map((offer: any, index: number) => (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -161,8 +185,9 @@ export default function Home() {
                   </button>
                   <p className="text-xs text-gray-500 font-medium">{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
                 </div>
-                <button onClick={() => favMutation.mutate(offer.id)} className="text-gray-400 hover:text-red-500 transition-colors" data-testid={`fav-btn-${offer.id}`}>
+                <button onClick={() => favMutation.mutate(offer.id)} className="flex items-center gap-1 text-gray-400 hover:text-red-500 transition-colors" data-testid={`fav-btn-${offer.id}`}>
                   <Heart className={`w-6 h-6 ${favoritesData.includes(offer.id) ? 'text-red-500 fill-red-500' : ''}`} />
+                  {(favCounts[offer.id] || 0) > 0 && <span className="text-xs font-bold text-gray-500">{favCounts[offer.id]}</span>}
                 </button>
               </div>
 

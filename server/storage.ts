@@ -21,6 +21,8 @@ export interface IStorage {
   markMessagesRead(senderId: string, receiverId: string): Promise<void>;
   toggleFavorite(userId: string, campaignId: string): Promise<boolean>;
   getFavorites(userId: string): Promise<string[]>;
+  getFavoriteCounts(): Promise<Record<string, number>>;
+  getFavoritedCampaigns(userId: string): Promise<any[]>;
 }
 
 export class SupabaseStorage implements IStorage {
@@ -198,6 +200,23 @@ export class SupabaseStorage implements IStorage {
   async getFavorites(userId: string) {
     const { data } = await supabase.from("favorites").select("campaign_id").eq("user_id", userId);
     return (data || []).map(f => f.campaign_id);
+  }
+
+  async getFavoriteCounts() {
+    const { data } = await supabase.from("favorites").select("campaign_id");
+    const counts: Record<string, number> = {};
+    (data || []).forEach(f => {
+      counts[f.campaign_id] = (counts[f.campaign_id] || 0) + 1;
+    });
+    return counts;
+  }
+
+  async getFavoritedCampaigns(userId: string) {
+    const { data: favs } = await supabase.from("favorites").select("campaign_id").eq("user_id", userId);
+    if (!favs || favs.length === 0) return [];
+    const ids = favs.map(f => f.campaign_id);
+    const { data: campaigns } = await supabase.from("campaigns").select("*, brand:users!campaigns_brand_id_fkey(*)").in("id", ids);
+    return campaigns || [];
   }
 }
 

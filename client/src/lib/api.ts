@@ -54,4 +54,6 @@ export const api = {
   toggleFavorite: (campaignId: string) =>
     fetchAPI("/api/favorites/toggle", { method: "POST", body: JSON.stringify({ campaignId }) }),
   getFavorites: () => fetchAPI("/api/favorites"),
+  getFavoriteCounts: () => fetchAPI("/api/favorites/counts"),
+  getFavoritedCampaigns: () => fetchAPI("/api/favorites/campaigns"),
 };

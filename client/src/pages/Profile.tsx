@@ -3,7 +3,7 @@ import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Settings, Edit3, Heart, ChevronLeft, MessageSquare } from "lucide-react";
+import { Settings, Edit3, Heart, ChevronLeft, MessageSquare, Tag } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 
@@ -30,6 +30,12 @@ export default function Profile() {
     enabled: !!profileUser?.id,
   });
 
+  const { data: favoritedCampaigns } = useQuery({
+    queryKey: ["favoritedCampaigns"],
+    queryFn: api.getFavoritedCampaigns,
+    enabled: isOwnProfile && !!profileUser?.id,
+  });
+
   if (!profileUser) {
     if (!authUser && isOwnProfile) {
       return (
@@ -50,6 +56,7 @@ export default function Profile() {
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
     { key: "campaigns", label: "Ogłoszenia" },
+    ...(isOwnProfile ? [{ key: "favorites", label: "Polubione" }] : []),
   ];
 
   return (
@@ -170,7 +177,7 @@ export default function Profile() {
             ) : (
               <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
             )
-          ) : (
+          ) : activeTab === 'campaigns' ? (
             userCampaigns && userCampaigns.length > 0 ? (
               <div className="space-y-3">
                 {userCampaigns.map((camp: any) => (
@@ -195,6 +202,42 @@ export default function Profile() {
               </div>
             ) : (
               <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak aktywnych ogłoszeń</p></div>
+            )
+          ) : (
+            favoritedCampaigns && favoritedCampaigns.length > 0 ? (
+              <div className="space-y-3">
+                {favoritedCampaigns.map((camp: any) => (
+                  <div 
+                    key={camp.id} 
+                    onClick={() => setLocation(`/campaign/${camp.id}`)}
+                    className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                    data-testid={`fav-campaign-${camp.id}`}
+                  >
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-red-50 flex-shrink-0 flex items-center justify-center">
+                      {camp.image ? (
+                        <img src={camp.image} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Heart className="w-6 h-6 text-red-400" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>
+                      <p className="text-xs text-gray-500 mt-0.5">{camp.brand?.name || ""}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${camp.compensationType === "paid" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>
+                          {camp.compensationType === "paid" ? "Płatne" : "Barter"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Heart className="w-10 h-10 text-gray-200 mx-auto mb-3" />
+                <p className="text-gray-400 font-medium">Brak polubionych ogłoszeń</p>
+                <p className="text-xs text-gray-300 mt-1">Polub ogłoszenia, aby je tutaj zobaczyć</p>
+              </div>
             )
           )}
         </motion.div>

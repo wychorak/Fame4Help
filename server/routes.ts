@@ -317,5 +317,15 @@ export async function registerRoutes(
     res.json(favs);
   });
 
+  app.get("/api/favorites/counts", async (_req, res) => {
+    const counts = await storage.getFavoriteCounts();
+    res.json(counts);
+  });
+
+  app.get("/api/favorites/campaigns", requireAuth, async (req, res) => {
+    const campaigns = await storage.getFavoritedCampaigns(req.session.userId!);
+    res.json(convertKeys(campaigns));
+  });
+
   return httpServer;
 }
