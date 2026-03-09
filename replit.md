@@ -53,7 +53,9 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Soft shadows, 16-24px border radius
 - HTML lang="pl", theme-color meta tag
 - Profile: compact avatar (w-32 h-32, border-4), inline platforms/rate display
-- Profile tabs: Portfolio, Osiągnięcia (no Ogłoszenia)
+- Profile tabs: Portfolio, Ogłoszenia (campaigns by brandId)
+- Follower count ranges on creator profiles (selected during profile creation)
+- Campaigns can set minimum follower requirement; creators below the minimum are blocked from applying
 
 ## Stripe Donation
 - Payment link: https://buy.stripe.com/4gM9AVc7E4Yvfd42WZ5os00

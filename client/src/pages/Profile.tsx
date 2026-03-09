@@ -126,6 +126,13 @@ export default function Profile() {
               <span className="text-xs font-black text-gray-900">{p.followers}</span>
             </div>
           ))}
+          {profileUser.followersRange && (
+            <div className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+              <span className="text-xs font-bold text-gray-500 uppercase">Followers</span>
+              <span className="text-xs font-black text-gray-900">{profileUser.followersRange}</span>
+            </div>
+          )}
           {profileUser.rateRange && (
             <div className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight } from "lucide-react";
+import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const availableCategories = ["Gaming", "Moda", "Uroda", "Lifestyle", "Podróże", "Technologia", "Sport", "Jedzenie", "Rozrywka", "Edukacja"];
 
@@ -20,6 +21,7 @@ export default function CreateProfile() {
   const [bio, setBio] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [rateRange, setRateRange] = useState("0-100");
+  const [followersRange, setFollowersRange] = useState("");
   const [instagram, setInstagram] = useState("");
   const [tiktok, setTiktok] = useState("");
   const [youtube, setYoutube] = useState("");
@@ -35,7 +37,7 @@ export default function CreateProfile() {
       if (instagram) platforms.push({ name: "Instagram", url: instagram, followers: "" });
       if (tiktok) platforms.push({ name: "TikTok", url: tiktok, followers: "" });
       if (youtube) platforms.push({ name: "YouTube", url: youtube, followers: "" });
-      return api.updateProfile({ username: username || undefined, bio, categories, rateRange, platforms, socialLinks: { instagram, tiktok, youtube } });
+      return api.updateProfile({ username: username || undefined, bio, categories, rateRange, followersRange: followersRange || undefined, platforms, socialLinks: { instagram, tiktok, youtube } });
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
@@ -130,6 +132,18 @@ export default function CreateProfile() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <div className="space-y-1.5 mt-6">
+                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-gray-400" />
+                  Ilość Followersów (na ten moment)
+                </label>
+                <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-followers-range">
+                  <option value="">Wybierz zakres...</option>
+                  {FOLLOWERS_RANGES.map(r => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5 mt-6">
                 <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Zakres stawek (PLN)</label>

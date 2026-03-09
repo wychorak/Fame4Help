@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Filter, Star, Heart, Share2, Tag, X, Send } from "lucide-react";
+import { Filter, Star, Heart, Share2, Tag, X, Send, Users } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -191,6 +191,12 @@ export default function Home() {
                     {offer.compensationDescription && <span className="text-xs text-gray-500 block">{offer.compensationDescription}</span>}
                   </div>
                 </div>
+                {offer.minFollowers && (
+                  <div className="flex items-center gap-2 pt-1 border-t border-gray-100">
+                    <Users className="w-3.5 h-3.5 text-purple-500" />
+                    <span className="text-xs font-semibold text-purple-600">Min. {offer.minFollowers} followersów</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3 pt-1">

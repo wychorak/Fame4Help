@@ -17,6 +17,7 @@ export const users = pgTable("users", {
   rateRange: text("rate_range"),
   photos: text("photos").array(),
   achievements: jsonb("achievements").$type<{ title: string; year: string }[]>(),
+  followersRange: text("followers_range"),
   contactEmail: text("contact_email"),
   socialLinks: jsonb("social_links").$type<Record<string, string>>(),
 });
@@ -32,8 +33,28 @@ export const campaigns = pgTable("campaigns", {
   compensationValue: text("compensation_value"),
   compensationDescription: text("compensation_description"),
   image: text("image"),
+  minFollowers: text("min_followers"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const FOLLOWERS_RANGES = [
+  "0-1000",
+  "1000-2500",
+  "2500-5000",
+  "5000-10000",
+  "10000-30000",
+  "30000-75000",
+  "75000-150k",
+  "150k-500k",
+  "500k-2mln",
+  "2mln-5mln",
+  "5mln+",
+] as const;
+
+export function getFollowersRangeIndex(range: string | null | undefined): number {
+  if (!range) return -1;
+  return FOLLOWERS_RANGES.indexOf(range as any);
+}
 
 export const applications = pgTable("applications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

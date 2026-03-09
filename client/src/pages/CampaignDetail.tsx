@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, Filter, MessageSquare } from "lucide-react";
+import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, Filter, MessageSquare, ShieldAlert } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -158,6 +158,18 @@ export default function CampaignDetail() {
                 </div>
               </div>
             </div>
+
+            {campaign.minFollowers && (
+              <div className="bg-purple-50 rounded-2xl p-5 shadow-ios border border-purple-100">
+                <div className="flex items-start gap-3">
+                  <Users className="w-5 h-5 text-purple-500 mt-0.5" />
+                  <div>
+                    <h3 className="text-sm font-bold text-purple-500 uppercase tracking-wider mb-1">Min. followersów</h3>
+                    <p className="text-base font-bold text-purple-900">{campaign.minFollowers}</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-5 space-y-4">

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, Image as ImageIcon, CheckCircle2, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, Image as ImageIcon, CheckCircle2, ChevronRight, X, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const ALL_CATEGORIES = ["Moda", "Gaming", "Technologia", "Sport", "Uroda", "Lifestyle", "Podróże", "Muzyka"];
 
@@ -24,6 +25,7 @@ export default function CreateOffer() {
   const [compensationType, setCompensationType] = useState("barter");
   const [compensationValue, setCompensationValue] = useState("");
   const [compensationDescription, setCompensationDescription] = useState("");
+  const [minFollowers, setMinFollowers] = useState("");
 
   const toggleCategory = (cat: string) => {
     if (categories.includes(cat)) setCategories(categories.filter(c => c !== cat));
@@ -38,6 +40,7 @@ export default function CreateOffer() {
       compensationType,
       compensationValue,
       compensationDescription,
+      minFollowers: minFollowers || undefined,
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
@@ -105,6 +108,18 @@ export default function CreateOffer() {
               ))}
               <button onClick={() => setRequirements([...requirements, ""])} className="text-sm font-semibold text-primary">+ Dodaj wymaganie</button>
             </div>
+            <div className="space-y-2 mt-4">
+              <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-gray-400" />
+                Minimalna ilość followersów
+              </label>
+              <select value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} className="w-full h-14 bg-white border border-gray-200 focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-min-followers">
+                <option value="">Bez wymagań</option>
+                {FOLLOWERS_RANGES.map(r => (
+                  <option key={r} value={r}>Min. {r}</option>
+                ))}
+              </select>
+            </div>
             <div className="space-y-4 mt-6">
               <label className="text-sm font-semibold text-gray-700 ml-1">Wynagrodzenie</label>
               <div className="grid grid-cols-2 gap-3">
@@ -146,6 +161,15 @@ export default function CreateOffer() {
                 <p className="text-sm font-bold text-gray-900 capitalize">{compensationType === "paid" ? "Płatne" : "Barter"}</p>
                 {compensationValue && <p className="text-xs text-gray-600">{compensationValue}</p>}
               </div>
+              {minFollowers && (
+                <div className="bg-purple-50 rounded-2xl p-3.5 border border-purple-100 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-purple-500" />
+                  <div>
+                    <p className="text-xs font-semibold text-purple-500 uppercase tracking-wider">Min. followersów</p>
+                    <p className="text-sm font-bold text-purple-900">{minFollowers}</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex gap-3">

@@ -202,17 +202,28 @@ export async function registerRoutes(
     try {
       const { campaignId, message } = req.body;
       if (!campaignId) return res.status(400).json({ message: "campaignId required" });
+
+      const campaign = await storage.getCampaign(campaignId);
+      if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+
+      if (campaign.min_followers) {
+        const { getFollowersRangeIndex } = await import("../shared/schema");
+        const user = await storage.getUser(req.session.userId!);
+        const userIdx = getFollowersRangeIndex(user?.followers_range);
+        const minIdx = getFollowersRangeIndex(campaign.min_followers);
+        if (userIdx < minIdx) {
+          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaign.min_followers}. Twój zakres: ${user?.followers_range || "nie ustawiony"}.` });
+        }
+      }
+
       const app = await storage.createApplication({ campaignId, influencerId: req.session.userId! });
 
       if (message && message.trim()) {
-        const campaign = await storage.getCampaign(campaignId);
-        if (campaign) {
-          await storage.createMessage({
-            senderId: req.session.userId!,
-            receiverId: campaign.brand_id,
-            text: message.trim(),
-          });
-        }
+        await storage.createMessage({
+          senderId: req.session.userId!,
+          receiverId: campaign.brand_id,
+          text: message.trim(),
+        });
       }
 
       res.status(201).json(convertKeys(app));
