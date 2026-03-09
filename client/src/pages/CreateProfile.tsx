@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight, Users } from "lucide-react";
+import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight, Users, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const availableCategories = ["Gaming", "Moda", "Uroda", "Lifestyle", "Podróże", "Technologia", "Sport", "Jedzenie", "Rozrywka", "Edukacja"];
@@ -16,6 +17,10 @@ export default function CreateProfile() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  const isEditMode = !!(user?.username || user?.bio || (user?.categories && user.categories.length > 0));
+
   const [step, setStep] = useState(1);
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
@@ -24,6 +29,19 @@ export default function CreateProfile() {
   const [instagram, setInstagram] = useState("");
   const [tiktok, setTiktok] = useState("");
   const [youtube, setYoutube] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setUsername(user.username || "");
+      setBio(user.bio || "");
+      setCategories(user.categories || []);
+      setFollowersRange(user.followersRange || "");
+      const sl = user.socialLinks || {};
+      setInstagram(sl.instagram || "");
+      setTiktok(sl.tiktok || "");
+      setYoutube(sl.youtube || "");
+    }
+  }, [user]);
 
   const toggleCategory = (cat: string) => {
     if (categories.includes(cat)) setCategories(categories.filter(c => c !== cat));
@@ -40,11 +58,98 @@ export default function CreateProfile() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
-      toast({ title: "Profil zaktualizowany!" });
-      setLocation("/home");
+      toast({ title: isEditMode ? "Profil zaktualizowany!" : "Profil utworzony!" });
+      setLocation(isEditMode ? "/profile" : "/home");
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
+
+  if (isEditMode) {
+    return (
+      <div className="flex flex-col h-full w-full bg-white relative">
+        <div className="pt-4 pb-2 px-4 flex items-center justify-between sticky top-0 bg-white/90 backdrop-blur-md z-10 border-b border-gray-50">
+          <button onClick={() => setLocation("/profile")} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors" data-testid="back-btn">
+            <ChevronLeft className="w-6 h-6 text-gray-700" />
+          </button>
+          <div className="text-sm font-bold tracking-wide text-gray-900">Edytuj profil</div>
+          <div className="w-10" />
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-6 pb-20 space-y-6">
+          <div className="flex justify-center mb-2">
+            <div className="w-24 h-24 rounded-full border-2 border-dashed border-primary/50 bg-primary/5 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-primary/10 transition-colors">
+              {user?.avatar ? (
+                <img src={user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+              ) : (
+                <>
+                  <Camera className="w-6 h-6 text-primary" />
+                  <span className="text-[10px] font-bold text-primary">Zmień</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Nazwa użytkownika</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 font-bold">@</div>
+              <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="jankowalski" className="pl-9 h-14 bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl text-base shadow-none font-medium" data-testid="input-username" />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Bio (max 150 znaków)</label>
+            <Textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 150))} placeholder="Krótko o Tobie..." className="min-h-[100px] bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl resize-none p-4 shadow-none font-medium text-base" data-testid="input-bio" />
+            <p className="text-xs text-gray-400 text-right">{bio.length}/150</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Kategorie (max 3)</label>
+            <div className="flex flex-wrap gap-2 py-2">
+              {availableCategories.map(cat => {
+                const isSelected = categories.includes(cat);
+                return (
+                  <button key={cat} onClick={() => toggleCategory(cat)} data-testid={`cat-${cat}`} className={`px-3.5 py-2 rounded-full text-sm font-bold border-2 transition-all ${isSelected ? 'border-primary bg-primary/10 text-primary' : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200'}`}>
+                    {isSelected && <Check className="w-3.5 h-3.5 inline mr-1" />}{cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-gray-400" />
+              Ilość Followersów
+            </label>
+            <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-followers-range">
+              <option value="">Wybierz zakres...</option>
+              {FOLLOWERS_RANGES.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-4">
+            <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Platformy</label>
+            {[{ label: "Instagram", val: instagram, set: setInstagram }, { label: "TikTok", val: tiktok, set: setTiktok }, { label: "YouTube", val: youtube, set: setYoutube }].map(({ label, val, set }) => (
+              <div key={label} className="space-y-1">
+                <label className="text-xs font-semibold text-gray-500 ml-1">{label}</label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><LinkIcon className="h-4 w-4 text-gray-400" /></div>
+                  <Input value={val} onChange={(e) => set(e.target.value)} placeholder={`Link do ${label}`} className="pl-11 h-14 bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl text-base shadow-none font-medium" data-testid={`input-${label.toLowerCase()}`} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-4 shadow-lg shadow-primary/30" data-testid="save-profile-btn">
+            {updateMutation.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full bg-white relative">
@@ -135,16 +240,17 @@ export default function CreateProfile() {
               <div className="space-y-1.5 mt-6">
                 <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-gray-400" />
-                  Ilość Followersów (na ten moment)
+                  Ilość Followersów (wymagane)
                 </label>
-                <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-followers-range">
+                <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className={`w-full h-14 bg-gray-50 border-2 ${!followersRange ? 'border-red-200' : 'border-transparent'} focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none`} data-testid="select-followers-range">
                   <option value="">Wybierz zakres...</option>
                   {FOLLOWERS_RANGES.map(r => (
                     <option key={r} value={r}>{r}</option>
                   ))}
                 </select>
+                {!followersRange && <p className="text-xs text-red-400 ml-1 font-medium">Musisz wybrać zakres followersów</p>}
               </div>
-              <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30">
+              <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending || !followersRange} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30 disabled:opacity-50">
                 {updateMutation.isPending ? "Zapisywanie..." : "Zakończ i przejdź do aplikacji"}
               </Button>
             </motion.div>
