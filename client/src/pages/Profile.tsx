@@ -1,20 +1,39 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Settings, Edit3, Heart, ChevronLeft, MessageSquare, Tag } from "lucide-react";
+import { Settings, Edit3, Heart, ChevronLeft, MessageSquare, Tag, Camera } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { getCategoryConfig } from "@/lib/categoryConfig";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Profile() {
   const [activeTab, setActiveTab] = useState("portfolio");
   const [, setLocation] = useLocation();
   const { user: authUser } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const params = useParams<{ id: string }>();
   const viewingId = params.id;
   const isOwnProfile = !viewingId || viewingId === authUser?.id;
+
+  const avatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append("avatar", file);
+      const res = await fetch("/api/upload/avatar", { method: "POST", body: formData });
+      if (!res.ok) { const err = await res.json(); throw new Error(err.message); }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth"] });
+      toast({ title: "Zaktualizowano!", description: "Zdjęcie profilowe zostało zmienione." });
+    },
+    onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
+  });
 
   const { data: viewedUser } = useQuery({
     queryKey: ["user", viewingId],
@@ -108,9 +127,30 @@ export default function Profile() {
               <span className="text-4xl font-bold text-primary">{profileUser.name[0]}</span>
             )}
             {isOwnProfile && (
-              <button className="absolute bottom-0.5 right-0.5 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-100">
-                <Edit3 className="w-3.5 h-3.5 text-gray-700" />
-              </button>
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) avatarMutation.mutate(file);
+                  }}
+                />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={avatarMutation.isPending}
+                  className="absolute bottom-0.5 right-0.5 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-md border-2 border-white"
+                  data-testid="btn-change-avatar"
+                >
+                  {avatarMutation.isPending ? (
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <Camera className="w-4 h-4 text-white" />
+                  )}
+                </button>
+              </>
             )}
           </div>
         </div>

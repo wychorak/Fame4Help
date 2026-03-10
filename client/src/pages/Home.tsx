@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Filter, Star, Heart, Share2, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
+import { Filter, Star, Heart, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -150,14 +150,14 @@ export default function Home() {
               className="relative rounded-3xl p-5 shadow-ios border border-gray-50 flex flex-col gap-4 overflow-hidden"
               style={{
                 background: offer.categories?.[0]
-                  ? `linear-gradient(to bottom, white 40%, ${getCategoryConfig(offer.categories[0]).hex}12 100%)`
+                  ? `linear-gradient(to bottom, white 30%, ${getCategoryConfig(offer.categories[0]).hex}25 100%)`
                   : "white"
               }}
             >
               {offer.categories?.[0] && (() => {
                 const config = getCategoryConfig(offer.categories[0]);
                 const Icon = config.icon;
-                return <Icon className="absolute top-4 right-4 w-8 h-8 opacity-[0.12]" style={{ color: config.hex }} />;
+                return <Icon className="absolute bottom-4 right-4 w-10 h-10 opacity-[0.08]" style={{ color: config.hex }} />;
               })()}
 
               <div className="flex items-center gap-3">
@@ -192,20 +192,24 @@ export default function Home() {
                 <p className="text-sm text-gray-600 line-clamp-3 leading-relaxed">{offer.description}</p>
               </div>
 
-              {offer.categories?.[0] && (
-                <div className="flex items-center gap-2">
-                  {(() => {
-                    const config = getCategoryConfig(offer.categories[0]);
-                    const Icon = config.icon;
-                    return (
-                      <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${config.badge}`}>
-                        <Icon className="w-3.5 h-3.5" />
-                        {offer.categories[0]}
-                      </span>
-                    );
-                  })()}
-                </div>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                {offer.categories?.[0] && (() => {
+                  const config = getCategoryConfig(offer.categories[0]);
+                  const Icon = config.icon;
+                  return (
+                    <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${config.badge}`}>
+                      <Icon className="w-3.5 h-3.5" />
+                      {offer.categories[0]}
+                    </span>
+                  );
+                })()}
+                {offer.minFollowers && (
+                  <span className="text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 bg-purple-100 text-purple-700">
+                    <Users className="w-3.5 h-3.5" />
+                    Min. {offer.minFollowers}
+                  </span>
+                )}
+              </div>
 
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100/50">
                 <div className="flex items-start gap-2.5">
@@ -217,31 +221,16 @@ export default function Home() {
                     {offer.compensationDescription && <span className="text-xs text-gray-500 block">{offer.compensationDescription}</span>}
                   </div>
                 </div>
-                {offer.minFollowers && (
-                  <div className="flex items-center gap-2 pt-1 border-t border-gray-100">
-                    <Users className="w-3.5 h-3.5 text-purple-500" />
-                    <span className="text-xs font-semibold text-purple-600">Min. {offer.minFollowers} followersów</span>
-                  </div>
-                )}
               </div>
 
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
-                  disabled={applyMutation.isPending || user?.role === 'brand'}
-                  data-testid={`apply-btn-${offer.id}`}
-                  className="flex-1 bg-primary text-white font-semibold py-3.5 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 disabled:opacity-50"
-                >
-                  {user?.role === 'brand' ? 'Jesteś marką' : 'Aplikuj do projektu'}
-                </button>
-                <button
-                  onClick={() => setLocation(`/campaign/${offer.id}`)}
-                  data-testid={`details-btn-${offer.id}`}
-                  className="w-12 h-12 flex items-center justify-center bg-white/70 border border-gray-200 text-gray-600 rounded-xl hover:bg-white transition-colors"
-                >
-                  <Share2 className="w-5 h-5" />
-                </button>
-              </div>
+              <button
+                onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
+                disabled={applyMutation.isPending || user?.role === 'brand'}
+                data-testid={`apply-btn-${offer.id}`}
+                className="w-full bg-primary text-white font-semibold py-3.5 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 disabled:opacity-50"
+              >
+                {user?.role === 'brand' ? 'Jesteś marką' : 'Aplikuj do projektu'}
+              </button>
             </motion.div>
           ))
         )}

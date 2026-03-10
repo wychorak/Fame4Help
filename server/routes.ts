@@ -6,6 +6,8 @@ import bcrypt from "bcryptjs";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import pg from "pg";
+import multer from "multer";
+import { supabaseAdmin } from "./supabase";
 
 declare module "express-session" {
   interface SessionData {
@@ -182,7 +184,7 @@ export async function registerRoutes(
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image } = req.body;
+      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers } = req.body;
       if (!title || !description || !compensationType) {
         return res.status(400).json({ message: "Title, description and compensation type are required" });
       }
@@ -196,6 +198,7 @@ export async function registerRoutes(
         compensation_value: compensationValue || null,
         compensation_description: compensationDescription || null,
         image: image || null,
+        min_followers: minFollowers || null,
       });
       res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
@@ -350,6 +353,39 @@ export async function registerRoutes(
   app.get("/api/favorites/campaigns", requireAuth, async (req, res) => {
     const campaigns = await storage.getFavoritedCampaigns(req.session.userId!);
     res.json(convertKeys(campaigns));
+  });
+
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+  app.post("/api/upload/avatar", requireAuth, upload.single("avatar"), async (req, res) => {
+    try {
+      if (!req.file) return res.status(400).json({ message: "No file uploaded" });
+
+      const userId = req.session.userId!;
+      const ext = req.file.originalname.split(".").pop() || "jpg";
+      const fileName = `${userId}-${Date.now()}.${ext}`;
+
+      const { error } = await supabaseAdmin.storage
+        .from("avatars")
+        .upload(fileName, req.file.buffer, {
+          contentType: req.file.mimetype,
+          upsert: true,
+        });
+
+      if (error) {
+        return res.status(500).json({ message: `Upload failed: ${error.message}` });
+      }
+
+      const { data: publicData } = supabaseAdmin.storage.from("avatars").getPublicUrl(fileName);
+      const avatarUrl = publicData.publicUrl;
+
+      const user = await storage.updateUser(userId, { avatar: avatarUrl });
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = user;
+      res.json(convertKeys(safeUser));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
   });
 
   return httpServer;
