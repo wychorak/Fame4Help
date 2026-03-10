@@ -35,8 +35,8 @@ export default function CreateProfile() {
       setUsername(user.username || "");
       setBio(user.bio || "");
       setCategories(user.categories || []);
-      setFollowersRange(user.followersRange || "");
       const sl = user.socialLinks || {};
+      setFollowersRange(sl.followersRange || "");
       setInstagram(sl.instagram || "");
       setTiktok(sl.tiktok || "");
       setYoutube(sl.youtube || "");
@@ -54,7 +54,7 @@ export default function CreateProfile() {
       if (instagram) platforms.push({ name: "Instagram", url: instagram, followers: "" });
       if (tiktok) platforms.push({ name: "TikTok", url: tiktok, followers: "" });
       if (youtube) platforms.push({ name: "YouTube", url: youtube, followers: "" });
-      return api.updateProfile({ username: username || undefined, bio, categories, followersRange: followersRange || undefined, platforms, socialLinks: { instagram, tiktok, youtube } });
+      return api.updateProfile({ username: username || undefined, bio, categories, platforms, socialLinks: { instagram, tiktok, youtube, followersRange: followersRange || "" } });
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);

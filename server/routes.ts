@@ -138,7 +138,6 @@ export async function registerRoutes(
       if (body.rateRange !== undefined) updateData.rate_range = body.rateRange;
       if (body.photos !== undefined) updateData.photos = body.photos;
       if (body.achievements !== undefined) updateData.achievements = body.achievements;
-      if (body.followersRange !== undefined) updateData.followers_range = body.followersRange;
       if (body.contactEmail !== undefined) updateData.contact_email = body.contactEmail;
       if (body.socialLinks !== undefined) updateData.social_links = body.socialLinks;
 
@@ -222,10 +221,11 @@ export async function registerRoutes(
       if (campaign.min_followers) {
         const { getFollowersRangeIndex } = await import("../shared/schema");
         const user = await storage.getUser(req.session.userId!);
-        const userIdx = getFollowersRangeIndex(user?.followers_range);
+        const userRange = user?.social_links?.followersRange || null;
+        const userIdx = getFollowersRangeIndex(userRange);
         const minIdx = getFollowersRangeIndex(campaign.min_followers);
         if (userIdx < minIdx) {
-          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaign.min_followers}. Twój zakres: ${user?.followers_range || "nie ustawiony"}.` });
+          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaign.min_followers}. Twój zakres: ${userRange || "nie ustawiony"}.` });
         }
       }
 

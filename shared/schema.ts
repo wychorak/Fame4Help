@@ -17,7 +17,6 @@ export const users = pgTable("users", {
   rateRange: text("rate_range"),
   photos: text("photos").array(),
   achievements: jsonb("achievements").$type<{ title: string; year: string }[]>(),
-  followersRange: text("followers_range"),
   contactEmail: text("contact_email"),
   socialLinks: jsonb("social_links").$type<Record<string, string>>(),
 });
