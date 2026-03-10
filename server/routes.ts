@@ -138,6 +138,7 @@ export async function registerRoutes(
       if (body.rateRange !== undefined) updateData.rate_range = body.rateRange;
       if (body.photos !== undefined) updateData.photos = body.photos;
       if (body.achievements !== undefined) updateData.achievements = body.achievements;
+      if (body.followersRange !== undefined) updateData.followers_range = body.followersRange;
       if (body.contactEmail !== undefined) updateData.contact_email = body.contactEmail;
       if (body.socialLinks !== undefined) updateData.social_links = body.socialLinks;
 

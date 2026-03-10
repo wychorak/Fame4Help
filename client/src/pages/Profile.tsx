@@ -120,12 +120,14 @@ export default function Profile() {
 
       <div className="px-6 -mt-20 relative z-10">
         <div className="flex justify-between items-end mb-4">
-          <div className="w-32 h-32 rounded-full border-4 border-white overflow-hidden shadow-lg bg-primary/10 relative flex items-center justify-center">
-            {profileUser.avatar ? (
-              <img src={profileUser.avatar} alt={profileUser.name} className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-4xl font-bold text-primary">{profileUser.name[0]}</span>
-            )}
+          <div className="relative">
+            <div className="w-32 h-32 rounded-full border-4 border-white overflow-hidden shadow-lg bg-primary/10 flex items-center justify-center">
+              {profileUser.avatar ? (
+                <img src={profileUser.avatar} alt={profileUser.name} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-4xl font-bold text-primary">{profileUser.name[0]}</span>
+              )}
+            </div>
             {isOwnProfile && (
               <>
                 <input
@@ -141,7 +143,7 @@ export default function Profile() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={avatarMutation.isPending}
-                  className="absolute bottom-0.5 right-0.5 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-md border-2 border-white"
+                  className="absolute -bottom-1 -right-1 w-9 h-9 bg-primary rounded-full flex items-center justify-center shadow-md border-2 border-white z-10"
                   data-testid="btn-change-avatar"
                 >
                   {avatarMutation.isPending ? (
@@ -167,13 +169,20 @@ export default function Profile() {
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
-          {profileUser.platforms && profileUser.platforms.length > 0 && profileUser.platforms.map((p: any, i: number) => (
-            <div key={i} className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-              <span className="text-xs font-bold text-gray-500 uppercase">{p.name}</span>
-              <span className="text-xs font-black text-gray-900">{p.followers}</span>
-            </div>
-          ))}
+          {profileUser.platforms && profileUser.platforms.length > 0 && profileUser.platforms.map((p: any, i: number) => {
+            const url = p.url ? (p.url.startsWith('http') ? p.url : `https://${p.url}`) : null;
+            return url ? (
+              <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50 hover:bg-gray-100 transition-colors">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                <span className="text-xs font-bold text-gray-500 uppercase">{p.name}</span>
+              </a>
+            ) : (
+              <div key={i} className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                <span className="text-xs font-bold text-gray-500 uppercase">{p.name}</span>
+              </div>
+            );
+          })}
           {profileUser.followersRange && (
             <div className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
