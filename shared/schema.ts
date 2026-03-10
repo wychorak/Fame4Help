@@ -87,10 +87,7 @@ export const registerSchema = z.object({
   password: z.string().min(6),
   name: z.string().min(1),
   role: z.enum(["influencer", "brand"]),
-}).refine((data) => {
-  const username = data.email.split("@")[0] + Math.floor(Math.random() * 1000);
-  return username.length >= 20;
-}, { message: "Username must be at least 20 characters", path: ["email"] });
+});
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string(),

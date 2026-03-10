@@ -70,7 +70,10 @@ export async function registerRoutes(
       if (existing) return res.status(409).json({ message: "Email already in use" });
 
       const hashed = await bcrypt.hash(password, 10);
-      const username = email.split("@")[0] + Math.floor(Math.random() * 1000);
+      let username = email.split("@")[0] + Math.floor(Math.random() * 1000);
+      if (username.length > 20) {
+        username = username.substring(0, 20);
+      }
       const user = await storage.createUser({ email, password: hashed, name, username, role });
 
       req.session.userId = user.id;
