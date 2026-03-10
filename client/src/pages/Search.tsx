@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { BottomNav } from "@/components/BottomNav";
 import { Search as SearchIcon, SlidersHorizontal, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -85,7 +84,6 @@ export default function Search() {
         )}
       </div>
 
-      <BottomNav />
     </div>
   );
 }

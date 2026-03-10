@@ -1,10 +1,21 @@
 import { ReactNode } from "react";
+import { useLocation } from "wouter";
+import { BottomNav } from "./BottomNav";
+
+const PAGES_WITH_NAV = ["/home", "/search", "/create", "/messages", "/profile"];
 
 export function MobileLayout({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+
+  const showNav = PAGES_WITH_NAV.some(p =>
+    p === "/profile"
+      ? location === "/profile" || location.startsWith("/profile/")
+      : location === p
+  );
+
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full h-full sm:h-[844px] sm:w-[390px] bg-white sm:rounded-[40px] sm:shadow-2xl overflow-hidden relative border-0 sm:border-[8px] sm:border-gray-900 flex flex-col">
-        {/* Mock iOS Status Bar for desktop preview */}
+      <div className="w-full h-screen sm:h-[844px] sm:w-[390px] bg-white sm:rounded-[40px] sm:shadow-2xl overflow-hidden relative border-0 sm:border-[8px] sm:border-gray-900 flex flex-col">
         <div className="hidden sm:flex justify-between items-center px-6 pt-3 pb-1 text-xs font-medium z-50 bg-transparent absolute top-0 w-full">
           <span>9:41</span>
           <div className="flex gap-1.5 items-center">
@@ -20,13 +31,13 @@ export function MobileLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        
-        {/* Content area */}
-        <div className="flex-1 overflow-y-auto h-full w-full relative sm:pt-10 flex flex-col">
+
+        <div className="flex-1 overflow-y-auto w-full relative sm:pt-10">
           {children}
         </div>
-        
-        {/* Mock iOS Home Indicator */}
+
+        {showNav && <BottomNav />}
+
         <div className="hidden sm:block absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-gray-300 rounded-full z-50"></div>
       </div>
     </div>

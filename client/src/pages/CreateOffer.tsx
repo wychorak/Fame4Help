@@ -103,14 +103,14 @@ export default function CreateOffer() {
               </select>
             </div>
             <div className="space-y-4 mt-6">
-              <label className="text-sm font-semibold text-gray-700 ml-1">Wynagrodzenie</label>
+              <label className="text-sm font-semibold text-gray-700 ml-1">Wynagrodzenie <span className="text-gray-400 font-normal">(opcjonalne)</span></label>
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => setCompensationType("barter")} className={`h-14 rounded-xl font-bold flex items-center justify-center transition-all ${compensationType === "barter" ? 'border-2 border-primary bg-primary/5 text-primary' : 'border border-gray-200 bg-white text-gray-600'}`}>Barter</button>
                 <button onClick={() => setCompensationType("paid")} className={`h-14 rounded-xl font-bold flex items-center justify-center transition-all ${compensationType === "paid" ? 'border-2 border-primary bg-primary/5 text-primary' : 'border border-gray-200 bg-white text-gray-600'}`}>Płatne</button>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">{compensationType === "paid" ? "Kwota (PLN)" : "Co oferujesz?"}</label>
+              <label className="text-sm font-semibold text-gray-700 ml-1">{compensationType === "paid" ? "Kwota (PLN)" : "Co oferujesz?"} <span className="text-gray-400 font-normal">(opcjonalne)</span></label>
               <Input
                 value={compensationValue}
                 onChange={(e) => {
@@ -147,11 +147,13 @@ export default function CreateOffer() {
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary/10 text-primary">{category}</span>
                 </div>
               )}
-              <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Wynagrodzenie</p>
-                <p className="text-sm font-bold text-gray-900 capitalize">{compensationType === "paid" ? "Płatne" : "Barter"}</p>
-                {compensationValue && <p className="text-xs text-gray-600">{compensationValue}</p>}
-              </div>
+              {(compensationValue || compensationType) && (
+                <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Wynagrodzenie</p>
+                  <p className="text-sm font-bold text-gray-900 capitalize">{compensationType === "paid" ? "Płatne" : "Barter"}</p>
+                  {compensationValue && <p className="text-xs text-gray-600">{compensationValue}</p>}
+                </div>
+              )}
               {minFollowers && (
                 <div className="bg-purple-50 rounded-2xl p-3.5 border border-purple-100 flex items-center gap-2">
                   <Users className="w-4 h-4 text-purple-500" />

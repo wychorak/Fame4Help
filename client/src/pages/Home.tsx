@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomNav } from "@/components/BottomNav";
 import { Filter, Heart, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
@@ -281,7 +280,6 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {!applyModal && <BottomNav />}
     </div>
   );
 }

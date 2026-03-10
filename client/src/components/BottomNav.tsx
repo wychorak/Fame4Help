@@ -20,7 +20,7 @@ export function BottomNav() {
   };
 
   return (
-    <div className="sticky bottom-0 left-0 right-0 bg-white/98 backdrop-blur-2xl border-t border-gray-100 z-50 mt-auto shrink-0">
+    <div className="bg-white border-t border-gray-100 z-50 shrink-0">
       <div className="flex justify-around items-center pt-2 pb-6 px-2">
         {navItems.map((item) => {
           const isActive = getIsActive(item.path);

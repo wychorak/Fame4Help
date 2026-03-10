@@ -1,4 +1,3 @@
-import { BottomNav } from "@/components/BottomNav";
 import { Search as SearchIcon, Briefcase } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -93,7 +92,6 @@ export default function Messages() {
         )}
       </div>
 
-      <BottomNav />
     </div>
   );
 }

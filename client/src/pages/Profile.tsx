@@ -2,7 +2,6 @@ import { useState, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomNav } from "@/components/BottomNav";
 import { Settings, Heart, ChevronLeft, MessageSquare, Camera, Plus, X, Image as ImageIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
@@ -102,7 +101,6 @@ export default function Profile() {
         <div className="flex flex-col h-full w-full items-center justify-center bg-white">
           <p className="text-gray-500 mb-4">Zaloguj się, aby zobaczyć swój profil</p>
           <button onClick={() => setLocation("/role")} className="text-primary font-semibold" data-testid="login-link">Zaloguj się</button>
-          <BottomNav />
         </div>
       );
     }
@@ -452,7 +450,6 @@ export default function Profile() {
         )}
       </AnimatePresence>
 
-      <BottomNav />
     </div>
   );
 }

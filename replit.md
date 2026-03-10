@@ -43,11 +43,12 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Favorites
 - Profile viewing (/profile/:id) for viewing other users' profiles
 - Clickable avatars/names throughout the app link to user profiles
-- BottomNav: consistent "Dodaj" for all roles
+- BottomNav: rendered in MobileLayout (outside scroll container), shown on /home, /search, /create, /messages, /profile pages
 - Support/Donate page with thanks message and Stripe payment link (custom amount)
 - Terms of Service (/terms) and Privacy Policy (/privacy) pages in Polish
 - Legal links in Settings and Auth registration form
-- Apply modal hides BottomNav to prevent overlap
+- Portfolio: image-only (no descriptions), max 3, displayed in dynamic single-row grid
+- File upload security: JPEG/PNG/WebP/GIF only, max 5MB, validated on both client and server (multer fileFilter + MIME check)
 
 ## Design
 - Primary color: #8ACE00 (lime green)
