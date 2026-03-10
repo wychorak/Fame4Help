@@ -89,7 +89,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
+    <div className="flex flex-col min-h-full w-full bg-[#F8F9FA] relative">
       <div className="pt-4 pb-3 px-5 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Odkrywaj</h1>
@@ -130,7 +130,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 pb-24 space-y-5">
+      <div className="flex-1 px-5 pb-4 space-y-5">
         {isLoading ? (
           <div className="flex justify-center py-16">
             <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />

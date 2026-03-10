@@ -126,7 +126,7 @@ export default function Profile() {
   const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col h-full w-full bg-white relative pb-20 overflow-y-auto">
+    <div className="flex flex-col min-h-full w-full bg-white relative">
       <div className="relative h-56 bg-gray-100">
         <div className="w-full h-full" style={{
           background: isBrand

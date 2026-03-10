@@ -29,7 +29,7 @@ export default function Messages() {
   });
 
   return (
-    <div className="flex flex-col h-full w-full bg-white relative">
+    <div className="flex flex-col min-h-full w-full bg-white relative">
       <div className="pt-4 pb-2 px-5 bg-white z-10">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-4">Wiadomości</h1>
         
@@ -50,7 +50,7 @@ export default function Messages() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 pt-2 pb-24">
+      <div className="flex-1 px-2 pt-2 pb-4">
         {isLoading ? (
           <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
         ) : conversations.length === 0 ? (

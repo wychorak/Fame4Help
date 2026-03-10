@@ -22,7 +22,7 @@ export function MobileLayout({ children }: { children: ReactNode }) {
         </div>
         
         {/* Content area */}
-        <div className="flex-1 overflow-y-auto h-full w-full relative sm:pt-10 pb-6">
+        <div className="flex-1 overflow-y-auto h-full w-full relative sm:pt-10 flex flex-col">
           {children}
         </div>
         
