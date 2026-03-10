@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Settings, Edit3, Heart, ChevronLeft, MessageSquare, Tag } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
+import { getCategoryConfig } from "@/lib/categoryConfig";
 
 export default function Profile() {
   const [activeTab, setActiveTab] = useState("portfolio");
@@ -144,9 +145,12 @@ export default function Profile() {
 
         {profileUser.categories && profileUser.categories.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-8">
-            {profileUser.categories.map((cat: string) => (
-              <span key={cat} className="text-sm font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-700">{cat}</span>
-            ))}
+            {profileUser.categories.map((cat: string) => {
+              const config = getCategoryConfig(cat);
+              return (
+                <span key={cat} className={`text-sm font-semibold px-4 py-2 rounded-full ${config.badge}`}>{cat}</span>
+              );
+            })}
           </div>
         )}
 

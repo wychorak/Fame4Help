@@ -7,22 +7,7 @@ import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-
-const CATEGORY_COLORS: Record<string, string> = {
-  "Gaming": "bg-pink-100 text-pink-700",
-  "Tech": "bg-blue-100 text-blue-700",
-  "Technologia": "bg-blue-100 text-blue-700",
-  "Sport": "bg-orange-100 text-orange-700",
-  "Zdrowie": "bg-green-100 text-green-700",
-  "Moda": "bg-purple-100 text-purple-700",
-  "Lifestyle": "bg-yellow-100 text-yellow-700",
-  "Uroda": "bg-pink-100 text-pink-600",
-  "Podróże": "bg-cyan-100 text-cyan-700",
-  "Muzyka": "bg-violet-100 text-violet-700",
-  "Jedzenie": "bg-amber-100 text-amber-700",
-  "Rozrywka": "bg-rose-100 text-rose-700",
-  "Edukacja": "bg-teal-100 text-teal-700",
-};
+import { getCategoryConfig } from "@/lib/categoryConfig";
 
 function timeAgo(date: string | Date) {
   const d = new Date(date);
@@ -197,12 +182,27 @@ export default function Home() {
               </div>
 
               {offer.categories && offer.categories.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {offer.categories.map((cat: string) => (
-                    <span key={cat} className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${CATEGORY_COLORS[cat] || "bg-gray-100 text-gray-700"}`}>
-                      {cat}
-                    </span>
-                  ))}
+                <div className="relative rounded-2xl overflow-hidden">
+                  <div className={`absolute inset-0 bg-gradient-to-br ${offer.categories[0] ? getCategoryConfig(offer.categories[0]).gradient : "from-gray-50 to-gray-100"}`}></div>
+                  <div className="relative p-3.5 flex flex-wrap gap-2">
+                    {offer.categories.map((cat: string) => {
+                      const config = getCategoryConfig(cat);
+                      return (
+                        <span key={cat} className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${config.badge}`}>
+                          {cat}
+                        </span>
+                      );
+                    })}
+                    {offer.categories[0] && (
+                      <div className="absolute top-2 right-2 opacity-30">
+                        {(() => {
+                          const config = getCategoryConfig(offer.categories[0]);
+                          const Icon = config.icon;
+                          return <Icon className="w-5 h-5" style={{ color: config.hex }} />;
+                        })()}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

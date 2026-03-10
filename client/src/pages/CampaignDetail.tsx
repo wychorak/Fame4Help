@@ -6,6 +6,7 @@ import { useLocation, useParams } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { getCategoryConfig } from "@/lib/categoryConfig";
 
 function timeAgo(date: string | Date) {
   const d = new Date(date);
@@ -128,9 +129,12 @@ export default function CampaignDetail() {
               <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
                 <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Kategorie</h3>
                 <div className="flex flex-wrap gap-2">
-                  {campaign.categories.map((cat: string) => (
-                    <span key={cat} className="text-sm font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">{cat}</span>
-                  ))}
+                  {campaign.categories.map((cat: string) => {
+                    const config = getCategoryConfig(cat);
+                    return (
+                      <span key={cat} className={`text-sm font-semibold px-3 py-1.5 rounded-full ${config.badge}`}>{cat}</span>
+                    );
+                  })}
                 </div>
               </div>
             )}
