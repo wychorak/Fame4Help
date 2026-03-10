@@ -21,10 +21,6 @@ export default function Profile() {
   const viewingId = params.id;
   const isOwnProfile = !viewingId || viewingId === authUser?.id;
 
-  const [showPostModal, setShowPostModal] = useState(false);
-  const [postDescription, setPostDescription] = useState("");
-  const [postFile, setPostFile] = useState<File | null>(null);
-  const [postPreview, setPostPreview] = useState<string | null>(null);
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
 
   const avatarMutation = useMutation({
@@ -42,22 +38,26 @@ export default function Profile() {
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
 
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  const MAX_SIZE = 5 * 1024 * 1024;
+
+  const validateFile = (file: File): string | null => {
+    if (!ALLOWED_TYPES.includes(file.type)) return "Dozwolone formaty: JPEG, PNG, WebP, GIF";
+    if (file.size > MAX_SIZE) return "Maksymalny rozmiar pliku to 5 MB";
+    return null;
+  };
+
   const portfolioMutation = useMutation({
-    mutationFn: async ({ file, description }: { file: File; description: string }) => {
+    mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append("image", file);
-      formData.append("description", description);
       const res = await fetch("/api/upload/portfolio", { method: "POST", body: formData });
       if (!res.ok) { const err = await res.json(); throw new Error(err.message); }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth"] });
-      setShowPostModal(false);
-      setPostFile(null);
-      setPostPreview(null);
-      setPostDescription("");
-      toast({ title: "Dodano post!" });
+      toast({ title: "Dodano zdjęcie!" });
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
@@ -124,8 +124,6 @@ export default function Profile() {
 
   const portfolioPosts = (profileUser.achievements as any[]) || [];
 
-  const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
-
   return (
     <div className="flex flex-col min-h-full w-full bg-white relative">
       <div className="relative h-56 bg-gray-100">
@@ -184,11 +182,14 @@ export default function Profile() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) avatarMutation.mutate(file);
+                    if (!file) return;
+                    const err = validateFile(file);
+                    if (err) { toast({ title: "Błąd", description: err, variant: "destructive" }); return; }
+                    avatarMutation.mutate(file);
                   }}
                 />
                 <button
@@ -270,49 +271,78 @@ export default function Profile() {
         <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
           {activeTab === 'portfolio' ? (
             <div className="space-y-4">
-              {isOwnProfile && portfolioPosts.length < 3 && (
-                <button
-                  onClick={() => setShowPostModal(true)}
-                  className="w-full border-2 border-dashed rounded-2xl p-6 flex flex-col items-center gap-2 transition-colors hover:bg-gray-50"
+              <p className="text-xs text-gray-400 text-center px-4 leading-relaxed">
+                Dodaj maks. 3 zdjęcia, które bez słów pokażą Twoje osiągnięcia
+              </p>
+
+              {portfolioPosts.length > 0 ? (
+                <div className={`grid gap-2 ${portfolioPosts.length === 1 ? 'grid-cols-1' : portfolioPosts.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                  {portfolioPosts.map((post: any, i: number) => (
+                    <div key={i} className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 cursor-pointer" data-testid={`portfolio-post-${i}`}>
+                      <img 
+                        src={post.image} 
+                        alt="" 
+                        onClick={() => setSelectedPost({ ...post, index: i })}
+                        className="w-full h-full object-cover" 
+                      />
+                      {isOwnProfile && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deletePostMutation.mutate(i);
+                          }}
+                          disabled={deletePostMutation.isPending}
+                          className="absolute top-2 right-2 w-7 h-7 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center"
+                          data-testid={`btn-delete-post-${i}`}
+                        >
+                          <X className="w-3.5 h-3.5 text-white" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {isOwnProfile && portfolioPosts.length < 3 && (
+                    <div
+                      onClick={() => portfolioFileRef.current?.click()}
+                      className="aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-1 cursor-pointer"
+                      style={{ borderColor: `${accentColor}40` }}
+                      data-testid="btn-add-portfolio"
+                    >
+                      <Plus className="w-6 h-6" style={{ color: accentColor }} />
+                      <span className="text-[10px] font-semibold text-gray-400">{portfolioPosts.length}/3</span>
+                    </div>
+                  )}
+                </div>
+              ) : isOwnProfile ? (
+                <div
+                  onClick={() => portfolioFileRef.current?.click()}
+                  className="w-full border-2 border-dashed rounded-2xl p-8 flex flex-col items-center gap-2 cursor-pointer"
                   style={{ borderColor: `${accentColor}40` }}
                   data-testid="btn-add-portfolio"
                 >
                   <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: `${accentColor}15` }}>
-                    <Plus className="w-6 h-6" style={{ color: accentColor }} />
+                    <ImageIcon className="w-6 h-6" style={{ color: accentColor }} />
                   </div>
-                  <span className="text-sm font-semibold text-gray-500">Dodaj post ({portfolioPosts.length}/3)</span>
-                </button>
-              )}
-              {portfolioPosts.length > 0 ? (
-                <div className="flex gap-3 overflow-x-auto pb-2 -mx-5 px-5 snap-x snap-mandatory">
-                  {portfolioPosts.map((post: any, i: number) => (
-                    <div key={i} className="flex-shrink-0 w-[280px] bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden cursor-pointer snap-start" data-testid={`portfolio-post-${i}`}>
-                      <div className="relative aspect-[4/3] bg-gray-100" onClick={() => setSelectedPost({ ...post, index: i })}>
-                        <img 
-                          src={post.image} 
-                          alt="" 
-                          className="w-full h-full object-cover" 
-                        />
-                        {isOwnProfile && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deletePostMutation.mutate(i);
-                            }}
-                            disabled={deletePostMutation.isPending}
-                            className="absolute top-2 right-2 w-8 h-8 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center"
-                            data-testid={`btn-delete-post-${i}`}
-                          >
-                            <X className="w-4 h-4 text-white" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                  <span className="text-sm font-semibold text-gray-500">Dodaj zdjęcie (0/3)</span>
+                  <span className="text-[10px] text-gray-400">JPEG, PNG, WebP, GIF · maks. 5 MB</span>
                 </div>
-              ) : !isOwnProfile ? (
-                <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak postów w portfolio</p></div>
-              ) : null}
+              ) : (
+                <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak zdjęć w portfolio</p></div>
+              )}
+
+              <input
+                ref={portfolioFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const err = validateFile(file);
+                  if (err) { toast({ title: "Błąd", description: err, variant: "destructive" }); return; }
+                  portfolioMutation.mutate(file);
+                  e.target.value = "";
+                }}
+              />
             </div>
           ) : activeTab === 'campaigns' ? (
             userCampaigns && userCampaigns.length > 0 ? (
@@ -386,129 +416,38 @@ export default function Profile() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-end justify-center"
+            className="fixed inset-0 bg-black z-[60] flex flex-col items-center justify-center"
             onClick={() => setSelectedPost(null)}
           >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-lg rounded-t-3xl overflow-hidden flex flex-col max-h-[90vh]"
+            <button
+              onClick={() => setSelectedPost(null)}
+              className="absolute top-6 right-6 w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center z-10"
+              data-testid="btn-close-post"
             >
-              <div className="relative aspect-[4/3] bg-gray-100 flex-shrink-0">
-                <img src={selectedPost.image} alt="" className="w-full h-full object-cover" />
-                <button
-                  onClick={() => setSelectedPost(null)}
-                  className="absolute top-4 right-4 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center hover:bg-black/70 transition-colors"
-                  data-testid="btn-close-post"
-                >
-                  <X className="w-4 h-4 text-white" />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                {selectedPost.description && (
-                  <div>
-                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{selectedPost.description}</p>
-                  </div>
-                )}
-                {isOwnProfile && (
-                  <button
-                    onClick={() => {
-                      deletePostMutation.mutate(selectedPost.index);
-                      setSelectedPost(null);
-                    }}
-                    disabled={deletePostMutation.isPending}
-                    className="w-full bg-red-50 text-red-600 font-semibold py-3 rounded-xl hover:bg-red-100 transition-colors"
-                    data-testid="btn-delete-from-modal"
-                  >
-                    Usuń post
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <X className="w-5 h-5 text-white" />
+            </button>
 
-      <AnimatePresence>
-        {showPostModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center"
-            onClick={() => setShowPostModal(false)}
-          >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            <img 
+              src={selectedPost.image} 
+              alt="" 
+              className="max-w-full max-h-[80vh] object-contain" 
               onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-lg rounded-t-3xl p-6 space-y-4"
-            >
-              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
-              <h3 className="text-lg font-bold text-gray-900">Nowy post</h3>
+            />
 
-              <input
-                ref={portfolioFileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    setPostFile(file);
-                    setPostPreview(URL.createObjectURL(file));
-                  }
-                }}
-              />
-
-              {postPreview ? (
-                <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100">
-                  <img src={postPreview} alt="" className="w-full h-full object-cover" />
-                  <button onClick={() => { setPostFile(null); setPostPreview(null); }} className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center">
-                    <X className="w-4 h-4 text-white" />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => portfolioFileRef.current?.click()}
-                  className="w-full aspect-[4/3] border-2 border-dashed border-gray-200 rounded-2xl flex flex-col items-center justify-center gap-2 hover:bg-gray-50 transition-colors"
-                  data-testid="btn-select-image"
-                >
-                  <ImageIcon className="w-10 h-10 text-gray-300" />
-                  <span className="text-sm font-medium text-gray-400">Wybierz zdjęcie</span>
-                </button>
-              )}
-
-              <div className="space-y-1">
-                <label className="text-sm font-semibold text-gray-700">Opis (max 100 słów)</label>
-                <textarea
-                  value={postDescription}
-                  onChange={(e) => {
-                    const words = e.target.value.trim().split(/\s+/).filter(Boolean);
-                    if (words.length <= 100) setPostDescription(e.target.value);
-                  }}
-                  placeholder="Opisz ten post..."
-                  className="w-full h-24 border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  data-testid="input-post-description"
-                />
-                <p className="text-xs text-gray-400 text-right">{wordCount(postDescription)}/100 słów</p>
-              </div>
-
+            {isOwnProfile && (
               <button
-                onClick={() => { if (postFile) portfolioMutation.mutate({ file: postFile, description: postDescription }); }}
-                disabled={!postFile || portfolioMutation.isPending}
-                className="w-full h-14 rounded-xl text-base font-bold text-white disabled:opacity-50 transition-colors"
-                style={{ backgroundColor: accentColor }}
-                data-testid="btn-submit-post"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deletePostMutation.mutate(selectedPost.index);
+                  setSelectedPost(null);
+                }}
+                disabled={deletePostMutation.isPending}
+                className="absolute bottom-10 left-1/2 -translate-x-1/2 bg-red-500/90 text-white font-semibold px-6 py-3 rounded-full"
+                data-testid="btn-delete-from-modal"
               >
-                {portfolioMutation.isPending ? "Przesyłanie..." : "Dodaj post"}
+                Usuń zdjęcie
               </button>
-            </motion.div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

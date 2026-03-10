@@ -361,14 +361,31 @@ export async function registerRoutes(
     res.json(convertKeys(campaigns));
   });
 
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+  const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_FILE_SIZE },
+    fileFilter: (_req, file, cb) => {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.mimetype)) {
+        cb(new Error('Dozwolone formaty: JPEG, PNG, WebP, GIF'));
+        return;
+      }
+      cb(null, true);
+    },
+  });
 
   app.post("/api/upload/avatar", requireAuth, upload.single("avatar"), async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
+      if (!ALLOWED_IMAGE_TYPES.includes(req.file.mimetype)) {
+        return res.status(400).json({ message: "Niedozwolony format pliku. Użyj JPEG, PNG, WebP lub GIF." });
+      }
+
       const userId = req.session.userId!;
-      const ext = req.file.originalname.split(".").pop() || "jpg";
+      const ext = req.file.mimetype.split("/")[1] === "jpeg" ? "jpg" : req.file.mimetype.split("/")[1];
       const fileName = `${userId}-${Date.now()}.${ext}`;
 
       const { error } = await supabaseAdmin.storage
@@ -397,7 +414,10 @@ export async function registerRoutes(
   app.post("/api/upload/portfolio", requireAuth, upload.single("image"), async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
-      const description = req.body.description || "";
+
+      if (!ALLOWED_IMAGE_TYPES.includes(req.file.mimetype)) {
+        return res.status(400).json({ message: "Niedozwolony format pliku. Użyj JPEG, PNG, WebP lub GIF." });
+      }
 
       const userId = req.session.userId!;
       const user = await storage.getUser(userId);
@@ -405,10 +425,10 @@ export async function registerRoutes(
 
       const currentPosts = (user.achievements as any[]) || [];
       if (currentPosts.length >= 3) {
-        return res.status(400).json({ message: "Maksymalnie 3 posty w portfolio" });
+        return res.status(400).json({ message: "Maksymalnie 3 zdjęcia w portfolio" });
       }
 
-      const ext = req.file.originalname.split(".").pop() || "jpg";
+      const ext = req.file.mimetype.split("/")[1] === "jpeg" ? "jpg" : req.file.mimetype.split("/")[1];
       const fileName = `portfolio-${userId}-${Date.now()}.${ext}`;
 
       const { error } = await supabaseAdmin.storage
@@ -425,7 +445,7 @@ export async function registerRoutes(
       const { data: publicData } = supabaseAdmin.storage.from("avatars").getPublicUrl(fileName);
       const imageUrl = publicData.publicUrl;
 
-      const newPosts = [...currentPosts, { image: imageUrl, description }];
+      const newPosts = [...currentPosts, { image: imageUrl }];
       const updated = await storage.updateUser(userId, { achievements: newPosts });
       if (!updated) return res.status(404).json({ message: "User not found" });
       const { password: _, ...safeUser } = updated;
@@ -455,6 +475,19 @@ export async function registerRoutes(
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
+  });
+
+  app.use((err: any, _req: any, res: any, next: any) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: "Plik jest za duży. Maksymalny rozmiar to 5 MB." });
+      }
+      return res.status(400).json({ message: `Błąd uploadu: ${err.message}` });
+    }
+    if (err.message && err.message.includes('Dozwolone formaty')) {
+      return res.status(400).json({ message: err.message });
+    }
+    next(err);
   });
 
   return httpServer;
