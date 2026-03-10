@@ -154,11 +154,6 @@ export default function Home() {
                   : "white"
               }}
             >
-              {offer.categories?.[0] && (() => {
-                const config = getCategoryConfig(offer.categories[0]);
-                const Icon = config.icon;
-                return <Icon className="absolute bottom-4 right-4 w-10 h-10 opacity-[0.08]" style={{ color: config.hex }} />;
-              })()}
 
               <div className="flex items-center gap-3">
                 <button
