@@ -284,9 +284,9 @@ export default function Profile() {
                 </button>
               )}
               {portfolioPosts.length > 0 ? (
-                <div className="space-y-3">
+                <div className="flex gap-3 overflow-x-auto pb-2 -mx-5 px-5 snap-x snap-mandatory">
                   {portfolioPosts.map((post: any, i: number) => (
-                    <div key={i} className="bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden cursor-pointer" data-testid={`portfolio-post-${i}`}>
+                    <div key={i} className="flex-shrink-0 w-[280px] bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden cursor-pointer snap-start" data-testid={`portfolio-post-${i}`}>
                       <div className="relative aspect-[4/3] bg-gray-100" onClick={() => setSelectedPost({ ...post, index: i })}>
                         <img 
                           src={post.image} 
