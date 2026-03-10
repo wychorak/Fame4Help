@@ -24,6 +24,7 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeFilter, setActiveFilter] = useState("Wszystkie");
+  const [availableOnly, setAvailableOnly] = useState(true);
   const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
   const [applyModal, setApplyModal] = useState<{ campaignId: string; brandName: string } | null>(null);
   const [applyMessage, setApplyMessage] = useState("");
@@ -71,7 +72,16 @@ export default function Home() {
     },
   });
 
-  const sortedCampaigns = [...campaigns].sort((a: any, b: any) => {
+  const userRange = user?.socialLinks?.followersRange || null;
+
+  const filteredCampaigns = availableOnly && user
+    ? campaigns.filter((c: any) => {
+        if (!c.minFollowers) return true;
+        return getFollowersRangeIndex(userRange) >= getFollowersRangeIndex(c.minFollowers);
+      })
+    : campaigns;
+
+  const sortedCampaigns = [...filteredCampaigns].sort((a: any, b: any) => {
     if (sortBy === "popular") {
       return (favCounts[b.id] || 0) - (favCounts[a.id] || 0);
     }
@@ -121,6 +131,11 @@ export default function Home() {
           ))}
         </div>
         <div className="flex gap-2 mt-2">
+          {user && (
+            <button onClick={() => setAvailableOnly(!availableOnly)} data-testid="filter-available" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${availableOnly ? "bg-green-100 text-green-700 border border-green-200" : "bg-white text-gray-500 border border-gray-200"}`}>
+              <Users className="w-3 h-3" /> Dostępne
+            </button>
+          )}
           <button onClick={() => setSortBy("newest")} data-testid="sort-newest" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${sortBy === "newest" ? "bg-primary/10 text-primary border border-primary/30" : "bg-white text-gray-500 border border-gray-200"}`}>
             <ArrowDownUp className="w-3 h-3" /> Najnowsze
           </button>
