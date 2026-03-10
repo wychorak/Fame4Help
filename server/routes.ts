@@ -165,7 +165,7 @@ export async function registerRoutes(
     });
     res.json(convertKeys(result.map((c: any) => {
       const { password: _, ...brand } = c.brand;
-      return { ...c, brand };
+      return { ...c, brand, min_followers: c.compensation_description };
     })));
   });
 
@@ -182,7 +182,7 @@ export async function registerRoutes(
   app.get("/api/campaigns/:id", async (req, res) => {
     const campaign = await storage.getCampaign(req.params.id);
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
-    res.json(convertKeys(campaign));
+    res.json(convertKeys({ ...campaign, min_followers: campaign.compensation_description }));
   });
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
@@ -199,9 +199,8 @@ export async function registerRoutes(
         requirements: requirements || [],
         compensation_type: compensationType,
         compensation_value: compensationValue || null,
-        compensation_description: compensationDescription || null,
+        compensation_description: minFollowers || null,
         image: image || null,
-        min_followers: minFollowers || null,
       });
       res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
@@ -218,14 +217,15 @@ export async function registerRoutes(
       const campaign = await storage.getCampaign(campaignId);
       if (!campaign) return res.status(404).json({ message: "Campaign not found" });
 
-      if (campaign.min_followers) {
+      const campaignMinFollowers = campaign.compensation_description;
+      if (campaignMinFollowers) {
         const { getFollowersRangeIndex } = await import("../shared/schema");
         const user = await storage.getUser(req.session.userId!);
         const userRange = user?.social_links?.followersRange || null;
         const userIdx = getFollowersRangeIndex(userRange);
-        const minIdx = getFollowersRangeIndex(campaign.min_followers);
+        const minIdx = getFollowersRangeIndex(campaignMinFollowers);
         if (userIdx < minIdx) {
-          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaign.min_followers}. Twój zakres: ${userRange || "nie ustawiony"}.` });
+          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaignMinFollowers}. Twój zakres: ${userRange || "nie ustawiony"}.` });
         }
       }
 

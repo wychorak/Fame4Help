@@ -161,8 +161,7 @@ export default function CampaignDetail() {
                 <div>
                   <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Wynagrodzenie</h3>
                   <p className="text-base font-bold text-gray-900 capitalize">{campaign.compensationType === "paid" ? "Płatne" : "Barter"}</p>
-                  {campaign.compensationValue && <p className="text-sm text-gray-600 mt-1">{campaign.compensationValue}</p>}
-                  {campaign.compensationDescription && <p className="text-sm text-gray-500 mt-1">{campaign.compensationDescription}</p>}
+                  {campaign.compensationValue && <p className="text-sm text-gray-600 mt-1">{campaign.compensationValue}{campaign.compensationType === "paid" && !campaign.compensationValue.includes("zł") ? " zł" : ""}</p>}
                 </div>
               </div>
             </div>

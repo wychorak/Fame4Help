@@ -212,8 +212,7 @@ export default function Home() {
                   <div>
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-0.5">Wynagrodzenie</span>
                     <span className="text-sm font-semibold text-gray-900 block capitalize">{offer.compensationType === "paid" ? "Płatne" : "Barter"}</span>
-                    {offer.compensationValue && <span className="text-xs text-gray-600 block">{offer.compensationValue}</span>}
-                    {offer.compensationDescription && <span className="text-xs text-gray-500 block">{offer.compensationDescription}</span>}
+                    {offer.compensationValue && <span className="text-xs text-gray-600 block">{offer.compensationValue}{offer.compensationType === "paid" && !offer.compensationValue.includes("zł") ? " zł" : ""}</span>}
                   </div>
                 </div>
               </div>

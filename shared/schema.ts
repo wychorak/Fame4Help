@@ -32,7 +32,6 @@ export const campaigns = pgTable("campaigns", {
   compensationValue: text("compensation_value"),
   compensationDescription: text("compensation_description"),
   image: text("image"),
-  minFollowers: text("min_followers"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
