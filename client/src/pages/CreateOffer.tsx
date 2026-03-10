@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const ALL_CATEGORIES = ["Moda", "Gaming", "Technologia", "Sport", "Uroda", "Lifestyle", "Podróże", "Muzyka"];
@@ -15,9 +16,9 @@ const ALL_CATEGORIES = ["Moda", "Gaming", "Technologia", "Sport", "Uroda", "Life
 export default function CreateOffer() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(1);
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -40,6 +41,20 @@ export default function CreateOffer() {
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
+
+  if (user && user.role !== "brand") {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full bg-[#F8F9FA] px-6">
+        <div className="text-center space-y-3">
+          <h2 className="text-xl font-bold text-gray-900">Brak dostępu</h2>
+          <p className="text-sm text-gray-500">Tylko marki mogą tworzyć ogłoszenia o współpracy.</p>
+          <Button onClick={() => setLocation("/home")} className="mt-4 bg-primary text-white rounded-xl px-6 py-3 font-bold">
+            Wróć na stronę główną
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
