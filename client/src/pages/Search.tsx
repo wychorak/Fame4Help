@@ -61,7 +61,7 @@ export default function Search() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05 }}
                 key={u.id} 
-                onClick={() => setLocation(`/chat/${u.id}`)}
+                onClick={() => setLocation(`/profile/${u.id}`)}
                 className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex gap-4 items-center cursor-pointer hover:bg-gray-50 transition-colors"
               >
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-2xl">
