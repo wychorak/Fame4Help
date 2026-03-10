@@ -25,6 +25,7 @@ export default function Profile() {
   const [postDescription, setPostDescription] = useState("");
   const [postFile, setPostFile] = useState<File | null>(null);
   const [postPreview, setPostPreview] = useState<string | null>(null);
+  const [selectedPost, setSelectedPost] = useState<any | null>(null);
 
   const avatarMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -283,28 +284,28 @@ export default function Profile() {
                 </button>
               )}
               {portfolioPosts.length > 0 ? (
-                portfolioPosts.map((post: any, i: number) => (
-                  <div key={i} className="bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden" data-testid={`portfolio-post-${i}`}>
-                    <div className="relative aspect-[4/3] bg-gray-100">
-                      <img src={post.image} alt="" className="w-full h-full object-cover" />
+                <div className="grid grid-cols-3 gap-2">
+                  {portfolioPosts.map((post: any, i: number) => (
+                    <div key={i} className="relative aspect-square group" data-testid={`portfolio-post-${i}`}>
+                      <img 
+                        src={post.image} 
+                        alt="" 
+                        onClick={() => setSelectedPost({ ...post, index: i })}
+                        className="w-full h-full object-cover rounded-2xl cursor-pointer group-hover:opacity-90 transition-opacity shadow-sm" 
+                      />
                       {isOwnProfile && (
                         <button
                           onClick={() => deletePostMutation.mutate(i)}
                           disabled={deletePostMutation.isPending}
-                          className="absolute top-2 right-2 w-8 h-8 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-black/70 transition-colors"
+                          className="absolute top-1 right-1 w-7 h-7 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100"
                           data-testid={`btn-delete-post-${i}`}
                         >
-                          <X className="w-4 h-4 text-white" />
+                          <X className="w-3.5 h-3.5 text-white" />
                         </button>
                       )}
                     </div>
-                    {post.description && (
-                      <div className="p-4">
-                        <p className="text-sm text-gray-700 leading-relaxed">{post.description}</p>
-                      </div>
-                    )}
-                  </div>
-                ))
+                  ))}
+                </div>
               ) : !isOwnProfile ? (
                 <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak postów w portfolio</p></div>
               ) : null}
@@ -374,6 +375,58 @@ export default function Profile() {
           )}
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {selectedPost && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-end justify-center"
+            onClick={() => setSelectedPost(null)}
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-lg rounded-t-3xl overflow-hidden flex flex-col max-h-[90vh]"
+            >
+              <div className="relative aspect-[4/3] bg-gray-100 flex-shrink-0">
+                <img src={selectedPost.image} alt="" className="w-full h-full object-cover" />
+                <button
+                  onClick={() => setSelectedPost(null)}
+                  className="absolute top-4 right-4 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center hover:bg-black/70 transition-colors"
+                  data-testid="btn-close-post"
+                >
+                  <X className="w-4 h-4 text-white" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {selectedPost.description && (
+                  <div>
+                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{selectedPost.description}</p>
+                  </div>
+                )}
+                {isOwnProfile && (
+                  <button
+                    onClick={() => {
+                      deletePostMutation.mutate(selectedPost.index);
+                      setSelectedPost(null);
+                    }}
+                    disabled={deletePostMutation.isPending}
+                    className="w-full bg-red-50 text-red-600 font-semibold py-3 rounded-xl hover:bg-red-100 transition-colors"
+                    data-testid="btn-delete-from-modal"
+                  >
+                    Usuń post
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showPostModal && (
