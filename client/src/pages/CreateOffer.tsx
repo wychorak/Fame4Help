@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, Image as ImageIcon, CheckCircle2, ChevronRight, X, Users } from "lucide-react";
+import { ChevronLeft, CheckCircle2, ChevronRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -21,20 +20,16 @@ export default function CreateOffer() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
-  const [requirements, setRequirements] = useState<string[]>([""]);
   const [compensationType, setCompensationType] = useState("barter");
   const [compensationValue, setCompensationValue] = useState("");
-  const [compensationDescription, setCompensationDescription] = useState("");
   const [minFollowers, setMinFollowers] = useState("");
 
   const createMutation = useMutation({
     mutationFn: () => api.createCampaign({
       title, description,
       categories: category ? [category] : [],
-      requirements: requirements.filter(r => r.trim()),
       compensationType,
       compensationValue,
-      compensationDescription,
       minFollowers: minFollowers || undefined,
     }),
     onSuccess: () => {
@@ -94,16 +89,6 @@ export default function CreateOffer() {
               <p className="text-sm text-gray-500">Jakie masz oczekiwania wobec twórcy?</p>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">Wymagania</label>
-              {requirements.map((req, i) => (
-                <div key={i} className="flex gap-2">
-                  <Input value={req} onChange={(e) => { const r = [...requirements]; r[i] = e.target.value; setRequirements(r); }} placeholder={`Wymaganie ${i + 1}`} className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl" />
-                  {requirements.length > 1 && <button onClick={() => setRequirements(requirements.filter((_, j) => j !== i))} className="w-14 h-14 flex items-center justify-center text-gray-400 hover:text-red-500"><X className="w-5 h-5" /></button>}
-                </div>
-              ))}
-              <button onClick={() => setRequirements([...requirements, ""])} className="text-sm font-semibold text-primary">+ Dodaj wymaganie</button>
-            </div>
-            <div className="space-y-2 mt-4">
               <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-gray-400" />
                 Minimalna ilość followersów
@@ -124,11 +109,20 @@ export default function CreateOffer() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700 ml-1">{compensationType === "paid" ? "Kwota (PLN)" : "Co oferujesz?"}</label>
-              <Input value={compensationValue} onChange={(e) => setCompensationValue(e.target.value)} placeholder={compensationType === "paid" ? "np. 1500 zł" : "np. Produkty o wartości 500 zł"} className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">Dodatkowy opis (opcjonalny)</label>
-              <Textarea value={compensationDescription} onChange={(e) => setCompensationDescription(e.target.value)} placeholder="Opisz szczegóły wynagrodzenia..." className="h-[80px] bg-white border-gray-200 focus-visible:ring-primary rounded-xl resize-none p-4" />
+              <Input
+                value={compensationValue}
+                onChange={(e) => {
+                  if (compensationType === "paid") {
+                    const val = e.target.value.replace(/[^0-9.,\-–+\s\/zł$€£PLN]/gi, "");
+                    setCompensationValue(val);
+                  } else {
+                    setCompensationValue(e.target.value);
+                  }
+                }}
+                placeholder={compensationType === "paid" ? "np. 1000-1500" : "np. Produkty o wartości 500 zł"}
+                inputMode={compensationType === "paid" ? "numeric" : "text"}
+                className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl"
+              />
             </div>
             <Button onClick={() => setStep(3)} className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 text-white mt-8">
               Dalej <ChevronRight className="w-5 h-5 ml-2" />
