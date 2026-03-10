@@ -120,10 +120,10 @@ export default function CreateProfile() {
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
               <Users className="w-4 h-4 text-gray-400" />
-              Ilość Followersów
+              Ilość Followersów <span className="text-gray-400 font-normal">(opcjonalnie)</span>
             </label>
             <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-followers-range">
-              <option value="">Wybierz zakres...</option>
+              <option value="">Nie ujawniam</option>
               {FOLLOWERS_RANGES.map(r => (
                 <option key={r} value={r}>{r}</option>
               ))}
@@ -240,17 +240,16 @@ export default function CreateProfile() {
               <div className="space-y-1.5 mt-6">
                 <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-gray-400" />
-                  Ilość Followersów (wymagane)
+                  Ilość Followersów <span className="text-gray-400 font-normal">(opcjonalnie)</span>
                 </label>
-                <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className={`w-full h-14 bg-gray-50 border-2 ${!followersRange ? 'border-red-200' : 'border-transparent'} focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none`} data-testid="select-followers-range">
-                  <option value="">Wybierz zakres...</option>
+                <select value={followersRange} onChange={(e) => setFollowersRange(e.target.value)} className="w-full h-14 bg-gray-50 border-transparent focus:bg-white focus:ring-1 focus:ring-primary rounded-xl text-base px-4 font-medium outline-none appearance-none" data-testid="select-followers-range">
+                  <option value="">Nie ujawniam</option>
                   {FOLLOWERS_RANGES.map(r => (
                     <option key={r} value={r}>{r}</option>
                   ))}
                 </select>
-                {!followersRange && <p className="text-xs text-red-400 ml-1 font-medium">Musisz wybrać zakres followersów</p>}
               </div>
-              <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending || !followersRange} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30 disabled:opacity-50">
+              <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30 disabled:opacity-50">
                 {updateMutation.isPending ? "Zapisywanie..." : "Zakończ i przejdź do aplikacji"}
               </Button>
             </motion.div>
