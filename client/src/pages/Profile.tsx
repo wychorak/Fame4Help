@@ -286,12 +286,12 @@ export default function Profile() {
               {portfolioPosts.length > 0 ? (
                 <div className="space-y-3">
                   {portfolioPosts.map((post: any, i: number) => (
-                    <div key={i} className="bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow" data-testid={`portfolio-post-${i}`}>
+                    <div key={i} className="bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden cursor-pointer" data-testid={`portfolio-post-${i}`}>
                       <div className="relative aspect-[4/3] bg-gray-100" onClick={() => setSelectedPost({ ...post, index: i })}>
                         <img 
                           src={post.image} 
                           alt="" 
-                          className="w-full h-full object-cover group-hover:opacity-90 transition-opacity" 
+                          className="w-full h-full object-cover" 
                         />
                         {isOwnProfile && (
                           <button
@@ -300,7 +300,7 @@ export default function Profile() {
                               deletePostMutation.mutate(i);
                             }}
                             disabled={deletePostMutation.isPending}
-                            className="absolute top-2 right-2 w-8 h-8 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100"
+                            className="absolute top-2 right-2 w-8 h-8 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center"
                             data-testid={`btn-delete-post-${i}`}
                           >
                             <X className="w-4 h-4 text-white" />
