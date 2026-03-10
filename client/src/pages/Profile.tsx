@@ -284,25 +284,29 @@ export default function Profile() {
                 </button>
               )}
               {portfolioPosts.length > 0 ? (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-3">
                   {portfolioPosts.map((post: any, i: number) => (
-                    <div key={i} className="relative aspect-square group" data-testid={`portfolio-post-${i}`}>
-                      <img 
-                        src={post.image} 
-                        alt="" 
-                        onClick={() => setSelectedPost({ ...post, index: i })}
-                        className="w-full h-full object-cover rounded-2xl cursor-pointer group-hover:opacity-90 transition-opacity shadow-sm" 
-                      />
-                      {isOwnProfile && (
-                        <button
-                          onClick={() => deletePostMutation.mutate(i)}
-                          disabled={deletePostMutation.isPending}
-                          className="absolute top-1 right-1 w-7 h-7 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100"
-                          data-testid={`btn-delete-post-${i}`}
-                        >
-                          <X className="w-3.5 h-3.5 text-white" />
-                        </button>
-                      )}
+                    <div key={i} className="bg-white rounded-2xl shadow-ios border border-gray-100 overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow" data-testid={`portfolio-post-${i}`}>
+                      <div className="relative aspect-[4/3] bg-gray-100" onClick={() => setSelectedPost({ ...post, index: i })}>
+                        <img 
+                          src={post.image} 
+                          alt="" 
+                          className="w-full h-full object-cover group-hover:opacity-90 transition-opacity" 
+                        />
+                        {isOwnProfile && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deletePostMutation.mutate(i);
+                            }}
+                            disabled={deletePostMutation.isPending}
+                            className="absolute top-2 right-2 w-8 h-8 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100"
+                            data-testid={`btn-delete-post-${i}`}
+                          >
+                            <X className="w-4 h-4 text-white" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
