@@ -394,5 +394,68 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/upload/portfolio", requireAuth, upload.single("image"), async (req, res) => {
+    try {
+      if (!req.file) return res.status(400).json({ message: "No file uploaded" });
+      const description = req.body.description || "";
+
+      const userId = req.session.userId!;
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const currentPosts = (user.achievements as any[]) || [];
+      if (currentPosts.length >= 3) {
+        return res.status(400).json({ message: "Maksymalnie 3 posty w portfolio" });
+      }
+
+      const ext = req.file.originalname.split(".").pop() || "jpg";
+      const fileName = `portfolio-${userId}-${Date.now()}.${ext}`;
+
+      const { error } = await supabaseAdmin.storage
+        .from("avatars")
+        .upload(fileName, req.file.buffer, {
+          contentType: req.file.mimetype,
+          upsert: true,
+        });
+
+      if (error) {
+        return res.status(500).json({ message: `Upload failed: ${error.message}` });
+      }
+
+      const { data: publicData } = supabaseAdmin.storage.from("avatars").getPublicUrl(fileName);
+      const imageUrl = publicData.publicUrl;
+
+      const newPosts = [...currentPosts, { image: imageUrl, description }];
+      const updated = await storage.updateUser(userId, { achievements: newPosts });
+      if (!updated) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = updated;
+      res.json(convertKeys(safeUser));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/portfolio/:index", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const index = parseInt(req.params.index);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const currentPosts = (user.achievements as any[]) || [];
+      if (index < 0 || index >= currentPosts.length) {
+        return res.status(400).json({ message: "Invalid index" });
+      }
+
+      const newPosts = currentPosts.filter((_: any, i: number) => i !== index);
+      const updated = await storage.updateUser(userId, { achievements: newPosts });
+      if (!updated) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = updated;
+      res.json(convertKeys(safeUser));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   return httpServer;
 }
