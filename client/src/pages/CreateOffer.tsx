@@ -20,22 +20,17 @@ export default function CreateOffer() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState("");
   const [requirements, setRequirements] = useState<string[]>([""]);
   const [compensationType, setCompensationType] = useState("barter");
   const [compensationValue, setCompensationValue] = useState("");
   const [compensationDescription, setCompensationDescription] = useState("");
   const [minFollowers, setMinFollowers] = useState("");
 
-  const toggleCategory = (cat: string) => {
-    if (categories.includes(cat)) setCategories(categories.filter(c => c !== cat));
-    else if (categories.length < 3) setCategories([...categories, cat]);
-  };
-
   const createMutation = useMutation({
     mutationFn: () => api.createCampaign({
       title, description,
-      categories,
+      categories: category ? [category] : [],
       requirements: requirements.filter(r => r.trim()),
       compensationType,
       compensationValue,
@@ -77,10 +72,10 @@ export default function CreateOffer() {
               <p className="text-xs text-gray-400 text-right">{description.length}/200</p>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">Kategorie (max 3)</label>
+              <label className="text-sm font-semibold text-gray-700 ml-1">Kategoria</label>
               <div className="flex flex-wrap gap-2">
                 {ALL_CATEGORIES.map(cat => (
-                  <button key={cat} onClick={() => toggleCategory(cat)} className={`px-4 py-2 rounded-full text-sm font-medium transition-all border ${categories.includes(cat) ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-gray-200 text-gray-600 hover:border-primary hover:text-primary'}`}>
+                  <button key={cat} onClick={() => setCategory(category === cat ? "" : cat)} className={`px-4 py-2 rounded-full text-sm font-medium transition-all border ${category === cat ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-gray-200 text-gray-600 hover:border-primary hover:text-primary'}`}>
                     {cat}
                   </button>
                 ))}
@@ -151,9 +146,9 @@ export default function CreateOffer() {
             <div className="bg-white rounded-3xl p-5 shadow-ios border border-gray-50 space-y-4">
               <h3 className="text-xl font-bold text-gray-900">{title}</h3>
               <p className="text-sm text-gray-600">{description}</p>
-              {categories.length > 0 && (
+              {category && (
                 <div className="flex flex-wrap gap-2">
-                  {categories.map(c => <span key={c} className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary/10 text-primary">{c}</span>)}
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary/10 text-primary">{category}</span>
                 </div>
               )}
               <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">

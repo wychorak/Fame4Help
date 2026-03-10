@@ -147,8 +147,19 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
               key={offer.id}
-              className="bg-white rounded-3xl p-5 shadow-ios border border-gray-50 flex flex-col gap-4"
+              className="relative rounded-3xl p-5 shadow-ios border border-gray-50 flex flex-col gap-4 overflow-hidden"
+              style={{
+                background: offer.categories?.[0]
+                  ? `linear-gradient(to bottom, white 40%, ${getCategoryConfig(offer.categories[0]).hex}12 100%)`
+                  : "white"
+              }}
             >
+              {offer.categories?.[0] && (() => {
+                const config = getCategoryConfig(offer.categories[0]);
+                const Icon = config.icon;
+                return <Icon className="absolute top-4 right-4 w-8 h-8 opacity-[0.12]" style={{ color: config.hex }} />;
+              })()}
+
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setLocation(`/profile/${offer.brand?.id}`)}
@@ -181,32 +192,22 @@ export default function Home() {
                 <p className="text-sm text-gray-600 line-clamp-3 leading-relaxed">{offer.description}</p>
               </div>
 
-              {offer.categories && offer.categories.length > 0 && (
-                <div className="relative rounded-2xl overflow-hidden">
-                  <div className={`absolute inset-0 bg-gradient-to-br ${offer.categories[0] ? getCategoryConfig(offer.categories[0]).gradient : "from-gray-50 to-gray-100"}`}></div>
-                  <div className="relative p-3.5 flex flex-wrap gap-2">
-                    {offer.categories.map((cat: string) => {
-                      const config = getCategoryConfig(cat);
-                      return (
-                        <span key={cat} className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${config.badge}`}>
-                          {cat}
-                        </span>
-                      );
-                    })}
-                    {offer.categories[0] && (
-                      <div className="absolute top-2 right-2 opacity-30">
-                        {(() => {
-                          const config = getCategoryConfig(offer.categories[0]);
-                          const Icon = config.icon;
-                          return <Icon className="w-5 h-5" style={{ color: config.hex }} />;
-                        })()}
-                      </div>
-                    )}
-                  </div>
+              {offer.categories?.[0] && (
+                <div className="flex items-center gap-2">
+                  {(() => {
+                    const config = getCategoryConfig(offer.categories[0]);
+                    const Icon = config.icon;
+                    return (
+                      <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${config.badge}`}>
+                        <Icon className="w-3.5 h-3.5" />
+                        {offer.categories[0]}
+                      </span>
+                    );
+                  })()}
                 </div>
               )}
 
-              <div className="bg-gray-50 rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100">
+              <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100/50">
                 <div className="flex items-start gap-2.5">
                   <Tag className="w-4 h-4 text-primary mt-0.5" />
                   <div>
@@ -236,7 +237,7 @@ export default function Home() {
                 <button
                   onClick={() => setLocation(`/campaign/${offer.id}`)}
                   data-testid={`details-btn-${offer.id}`}
-                  className="w-12 h-12 flex items-center justify-center bg-gray-50 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-100 transition-colors"
+                  className="w-12 h-12 flex items-center justify-center bg-white/70 border border-gray-200 text-gray-600 rounded-xl hover:bg-white transition-colors"
                 >
                   <Share2 className="w-5 h-5" />
                 </button>

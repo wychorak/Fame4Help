@@ -125,19 +125,21 @@ export default function CampaignDetail() {
               <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{campaign.description}</p>
             </div>
 
-            {campaign.categories && campaign.categories.length > 0 && (
-              <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
-                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Kategorie</h3>
-                <div className="flex flex-wrap gap-2">
-                  {campaign.categories.map((cat: string) => {
-                    const config = getCategoryConfig(cat);
-                    return (
-                      <span key={cat} className={`text-sm font-semibold px-3 py-1.5 rounded-full ${config.badge}`}>{cat}</span>
-                    );
-                  })}
+            {campaign.categories?.[0] && (() => {
+              const config = getCategoryConfig(campaign.categories[0]);
+              const Icon = config.icon;
+              return (
+                <div className="rounded-2xl p-5 shadow-ios border border-gray-50 relative overflow-hidden"
+                  style={{ background: `linear-gradient(135deg, white 50%, ${config.hex}15 100%)` }}>
+                  <Icon className="absolute top-3 right-3 w-7 h-7 opacity-[0.12]" style={{ color: config.hex }} />
+                  <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Kategoria</h3>
+                  <span className={`text-sm font-bold px-4 py-2 rounded-full inline-flex items-center gap-1.5 ${config.badge}`}>
+                    <Icon className="w-4 h-4" />
+                    {campaign.categories[0]}
+                  </span>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {campaign.requirements && campaign.requirements.length > 0 && (
               <div className="bg-white rounded-2xl p-5 shadow-ios border border-gray-50">
