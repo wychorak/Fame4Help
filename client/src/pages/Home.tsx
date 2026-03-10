@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { getCategoryConfig } from "@/lib/categoryConfig";
+import { getFollowersRangeIndex } from "@shared/schema";
 
 function timeAgo(date: string | Date) {
   const d = new Date(date);
@@ -216,14 +217,32 @@ export default function Home() {
                 </div>
               </div>
 
-              <button
-                onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
-                disabled={applyMutation.isPending || user?.role === 'brand'}
-                data-testid={`apply-btn-${offer.id}`}
-                className="w-full bg-primary text-white font-semibold py-3.5 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 disabled:opacity-50"
-              >
-                {user?.role === 'brand' ? 'Jesteś marką' : 'Aplikuj do projektu'}
-              </button>
+              {(() => {
+                const userRange = user?.socialLinks?.followersRange || null;
+                const minRequired = offer.minFollowers;
+                const belowMin = minRequired && getFollowersRangeIndex(userRange) < getFollowersRangeIndex(minRequired);
+                const isBrand = user?.role === 'brand';
+                const isOwner = user?.id === offer.brandId;
+                const cantApply = isBrand || isOwner || belowMin;
+
+                return (
+                  <>
+                    <button
+                      onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
+                      disabled={applyMutation.isPending || !!cantApply}
+                      data-testid={`apply-btn-${offer.id}`}
+                      className={`w-full font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 ${belowMin ? 'bg-gray-200 text-gray-500' : 'bg-primary text-white shadow-md shadow-primary/20'}`}
+                    >
+                      {isOwner ? 'Twoje ogłoszenie' : isBrand ? 'Jesteś marką' : belowMin ? 'Nie spełniasz wymagań' : 'Aplikuj do projektu'}
+                    </button>
+                    {belowMin && (
+                      <p className="text-[11px] text-red-500 text-center mt-1.5">
+                        Wymagane min. {minRequired} followersów. Twój zakres: {userRange || "nie ustawiony"}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </motion.div>
           ))
         )}
