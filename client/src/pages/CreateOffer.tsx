@@ -42,20 +42,6 @@ export default function CreateOffer() {
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
 
-  if (user && user.role !== "brand") {
-    return (
-      <div className="flex flex-col items-center justify-center h-full w-full bg-[#F8F9FA] px-6">
-        <div className="text-center space-y-3">
-          <h2 className="text-xl font-bold text-gray-900">Brak dostępu</h2>
-          <p className="text-sm text-gray-500">Tylko marki mogą tworzyć ogłoszenia o współpracy.</p>
-          <Button onClick={() => setLocation("/home")} className="mt-4 bg-primary text-white rounded-xl px-6 py-3 font-bold">
-            Wróć na stronę główną
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
       <div className="pt-4 pb-3 px-4 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">

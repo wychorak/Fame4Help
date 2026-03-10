@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
-import { Filter, Star, Heart, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
+import { Filter, Heart, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -170,9 +170,9 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <button onClick={() => setLocation(`/profile/${offer.brand?.id}`)} className="flex items-center gap-1.5 text-left">
                     <h3 className="font-semibold text-gray-900 text-base truncate">{offer.brand?.name || "Marka"}</h3>
-                    <div className="w-4 h-4 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
-                      <Star className="w-2.5 h-2.5 text-primary fill-primary" />
-                    </div>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${offer.brand?.role === 'brand' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+                      {offer.brand?.role === 'brand' ? 'Marka' : 'Twórca'}
+                    </span>
                   </button>
                   <p className="text-xs text-gray-500 font-medium">{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
                 </div>

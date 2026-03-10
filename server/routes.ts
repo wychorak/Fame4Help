@@ -182,15 +182,13 @@ export async function registerRoutes(
   app.get("/api/campaigns/:id", async (req, res) => {
     const campaign = await storage.getCampaign(req.params.id);
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
-    res.json(convertKeys({ ...campaign, min_followers: campaign.compensation_description }));
+    const brandUser = await storage.getUser(campaign.brand_id);
+    const { password: _, ...brand } = brandUser || {} as any;
+    res.json(convertKeys({ ...campaign, brand, min_followers: campaign.compensation_description }));
   });
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const creator = await storage.getUser(req.session.userId!);
-      if (!creator || creator.role !== "brand") {
-        return res.status(403).json({ message: "Tylko marki mogą tworzyć ogłoszenia" });
-      }
       const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers } = req.body;
       if (!title || !description || !compensationType) {
         return res.status(400).json({ message: "Title, description and compensation type are required" });
@@ -217,11 +215,6 @@ export async function registerRoutes(
     try {
       const { campaignId, message } = req.body;
       if (!campaignId) return res.status(400).json({ message: "campaignId required" });
-
-      const applicant = await storage.getUser(req.session.userId!);
-      if (!applicant || applicant.role !== "influencer") {
-        return res.status(403).json({ message: "Tylko twórcy mogą aplikować do ogłoszeń" });
-      }
 
       const campaign = await storage.getCampaign(campaignId);
       if (!campaign) return res.status(404).json({ message: "Campaign not found" });
