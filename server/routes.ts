@@ -59,6 +59,21 @@ export async function registerRoutes(
     })
   );
 
+  // Create blocks table in local PG
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS blocks (
+        id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+        blocker_id TEXT NOT NULL,
+        blocked_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        UNIQUE(blocker_id, blocked_id)
+      )
+    `);
+  } catch (err: any) {
+    console.log("blocks table setup:", err.message);
+  }
+
   // ============ AUTH ============
   app.post("/api/auth/register", async (req, res) => {
     try {

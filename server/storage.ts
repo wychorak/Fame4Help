@@ -27,6 +27,9 @@ export interface IStorage {
   getApplicationCounts(): Promise<Record<string, number>>;
   deleteExpiredCampaigns(): Promise<number>;
   cleanupDuplicateFavorites(): Promise<void>;
+  blockUser(blockerId: string, blockedId: string): Promise<void>;
+  isBlocked(userId1: string, userId2: string): Promise<boolean>;
+  getBlockedUsers(userId: string): Promise<string[]>;
 }
 
 export class SupabaseStorage implements IStorage {
@@ -311,6 +314,26 @@ export class SupabaseStorage implements IStorage {
     await supabase.from("applications").delete().in("campaign_id", ids);
     await supabase.from("campaigns").delete().in("id", ids);
     return ids.length;
+  }
+
+  async blockUser(blockerId: string, blockedId: string) {
+    await supabase.from("blocks").insert({ blocker_id: blockerId, blocked_id: blockedId });
+    await supabase.from("messages").delete()
+      .or(`and(sender_id.eq.${blockerId},receiver_id.eq.${blockedId}),and(sender_id.eq.${blockedId},receiver_id.eq.${blockerId})`);
+  }
+
+  async isBlocked(userId1: string, userId2: string) {
+    const { data } = await supabase.from("blocks").select("id")
+      .or(`and(blocker_id.eq.${userId1},blocked_id.eq.${userId2}),and(blocker_id.eq.${userId2},blocked_id.eq.${userId1})`)
+      .limit(1);
+    return (data && data.length > 0) || false;
+  }
+
+  async getBlockedUsers(userId: string) {
+    const { data } = await supabase.from("blocks").select("blocker_id, blocked_id")
+      .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
+    if (!data) return [];
+    return data.map(b => b.blocker_id === userId ? b.blocked_id : b.blocker_id);
   }
 }
 

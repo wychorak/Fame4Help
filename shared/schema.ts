@@ -80,6 +80,13 @@ export const favorites = pgTable("favorites", {
   campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
 });
 
+export const blocks = pgTable("blocks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  blockerId: varchar("blocker_id").notNull().references(() => users.id),
+  blockedId: varchar("blocked_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const registerSchema = z.object({
