@@ -25,6 +25,24 @@ export default function Chat() {
   const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [bottomOffset, setBottomOffset] = useState(0);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      const offset = window.innerHeight - vv.height;
+      setBottomOffset(offset);
+      setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    };
+    vv.addEventListener("resize", onResize);
+    vv.addEventListener("scroll", onResize);
+    return () => {
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", onResize);
+    };
+  }, []);
 
   const { data: otherUser } = useQuery({
     queryKey: ["user", otherUserId],
@@ -162,7 +180,7 @@ export default function Chat() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 py-6 flex flex-col gap-4">
+      <div className="flex-1 overflow-y-auto px-4 py-6 flex flex-col gap-4" style={{ paddingBottom: bottomOffset > 0 ? `${bottomOffset + 70}px` : undefined }}>
         {messages.length === 0 && canChat && (
           <div className="text-center py-12"><p className="text-gray-400 text-sm">Rozpocznij konwersację...</p></div>
         )}
@@ -232,7 +250,7 @@ export default function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="bg-white px-4 py-3 border-t border-gray-100 sticky bottom-0 z-20">
+      <div className="bg-white px-4 py-3 border-t border-gray-100 z-20" style={{ position: bottomOffset > 0 ? 'fixed' : 'sticky', bottom: bottomOffset > 0 ? `${bottomOffset}px` : 0, left: 0, right: 0, maxWidth: 'inherit' }}>
         {canChat ? (
           <form onSubmit={handleSend} className="flex items-center gap-2">
             <button type="button" className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors" data-testid="button-attach-image">
@@ -242,6 +260,7 @@ export default function Chat() {
               <Input 
                 value={inputValue} 
                 onChange={(e) => setInputValue(e.target.value)} 
+                onFocus={() => setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 300)}
                 placeholder="Napisz wiadomość..." 
                 className="h-11 bg-gray-100/80 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary rounded-full text-sm pl-4 pr-4 w-full shadow-none"
                 data-testid="input-message"
