@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, CheckCircle2, ChevronRight, Users, Clock } from "lucide-react";
+import { ChevronLeft, CheckCircle2, ChevronRight, Users, Clock, UserPlus, Monitor, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,13 @@ const DURATION_OPTIONS = [
   { value: 21, label: "21 dni" },
   { value: 30, label: "30 dni" },
 ];
+const PLATFORM_OPTIONS = [
+  { id: "youtube", label: "YouTube", color: "bg-red-100 text-red-700 border-red-200" },
+  { id: "instagram", label: "Instagram", color: "bg-pink-100 text-pink-700 border-pink-200" },
+  { id: "tiktok", label: "TikTok", color: "bg-gray-900 text-white border-gray-700" },
+  { id: "kick", label: "Kick", color: "bg-green-100 text-green-700 border-green-200" },
+  { id: "twitch", label: "Twitch", color: "bg-purple-100 text-purple-700 border-purple-200" },
+];
 
 export default function CreateOffer() {
   const [, setLocation] = useLocation();
@@ -34,16 +41,37 @@ export default function CreateOffer() {
   const [compensationValue, setCompensationValue] = useState("");
   const [minFollowers, setMinFollowers] = useState("");
   const [durationDays, setDurationDays] = useState<number>(7);
+  const [personCount, setPersonCount] = useState("");
+  const [preferredPlatforms, setPreferredPlatforms] = useState<string[]>([]);
+  const [platformOnly, setPlatformOnly] = useState(false);
+
+  const togglePlatform = (id: string) => {
+    if (preferredPlatforms.includes(id)) {
+      const newList = preferredPlatforms.filter(p => p !== id);
+      setPreferredPlatforms(newList);
+      if (newList.length === 0) setPlatformOnly(false);
+    } else {
+      setPreferredPlatforms([...preferredPlatforms, id]);
+    }
+  };
 
   const createMutation = useMutation({
-    mutationFn: () => api.createCampaign({
-      title, description,
-      categories: category ? [category] : [],
-      compensationType,
-      compensationValue,
-      minFollowers: minFollowers || undefined,
-      durationDays,
-    }),
+    mutationFn: () => {
+      const requirements: string[] = [];
+      if (personCount) requirements.push(`__personCount:${personCount}`);
+      if (preferredPlatforms.length > 0) requirements.push(`__platforms:${preferredPlatforms.join(",")}`);
+      if (platformOnly && preferredPlatforms.length > 0) requirements.push(`__platformOnly:true`);
+
+      return api.createCampaign({
+        title, description,
+        categories: category ? [category] : [],
+        requirements,
+        compensationType,
+        compensationValue,
+        minFollowers: minFollowers || undefined,
+        durationDays,
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
       toast({ title: "Opublikowano!", description: "Twoja oferta jest już widoczna." });
@@ -51,6 +79,8 @@ export default function CreateOffer() {
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
+
+  const parsedPlatformLabels = preferredPlatforms.map(id => PLATFORM_OPTIONS.find(p => p.id === id)?.label || id);
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
@@ -100,6 +130,23 @@ export default function CreateOffer() {
               <h2 className="text-2xl font-bold text-gray-900 mb-1">Warunki i Wymagania</h2>
               <p className="text-sm text-gray-500">Jakie masz oczekiwania wobec twórcy?</p>
             </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
+                <UserPlus className="w-4 h-4 text-gray-400" />
+                Ilość osób
+              </label>
+              <Input
+                value={personCount}
+                onChange={(e) => setPersonCount(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="np. 3"
+                inputMode="numeric"
+                className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl"
+                data-testid="input-person-count"
+              />
+              <p className="text-[11px] text-gray-400 ml-1">Ile osób szukasz do tej współpracy (informacyjnie)</p>
+            </div>
+
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-gray-400" />
@@ -112,7 +159,48 @@ export default function CreateOffer() {
                 ))}
               </select>
             </div>
-            <div className="space-y-4 mt-6">
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
+                <Monitor className="w-4 h-4 text-gray-400" />
+                Preferowana platforma <span className="text-gray-400 font-normal text-xs">(opcjonalnie)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {PLATFORM_OPTIONS.map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => togglePlatform(p.id)}
+                    data-testid={`pref-platform-${p.id}`}
+                    className={`px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all ${
+                      preferredPlatforms.includes(p.id)
+                        ? `${p.color} shadow-sm`
+                        : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              {preferredPlatforms.length > 0 && (
+                <button
+                  onClick={() => setPlatformOnly(!platformOnly)}
+                  data-testid="toggle-platform-only"
+                  className={`mt-2 flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold border-2 transition-all w-full ${
+                    platformOnly
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : 'border-gray-100 bg-white text-gray-500'
+                  }`}
+                >
+                  <Lock className={`w-4 h-4 ${platformOnly ? 'text-red-500' : 'text-gray-400'}`} />
+                  <span className="flex-1 text-left">Przyjmuj tylko z wybranych platform</span>
+                  <div className={`w-10 h-6 rounded-full transition-all relative ${platformOnly ? 'bg-red-500' : 'bg-gray-200'}`}>
+                    <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all shadow-sm ${platformOnly ? 'left-5' : 'left-1'}`} />
+                  </div>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-4 mt-4">
               <label className="text-sm font-semibold text-gray-700 ml-1">Wynagrodzenie <span className="text-gray-400 font-normal">(opcjonalne)</span></label>
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => setCompensationType("barter")} className={`h-14 rounded-xl font-bold flex items-center justify-center transition-all ${compensationType === "barter" ? 'border-2 border-primary bg-primary/5 text-primary' : 'border border-gray-200 bg-white text-gray-600'}`}>Barter</button>
@@ -136,7 +224,7 @@ export default function CreateOffer() {
                 className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl"
               />
             </div>
-            <div className="space-y-2 mt-6">
+            <div className="space-y-2 mt-4">
               <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-gray-400" />
                 Czas trwania ogłoszenia
@@ -185,6 +273,26 @@ export default function CreateOffer() {
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Wynagrodzenie</p>
                   <p className="text-sm font-bold text-gray-900 capitalize">{compensationType === "paid" ? "Płatne" : "Barter"}</p>
                   {compensationValue && <p className="text-xs text-gray-600">{compensationValue}</p>}
+                </div>
+              )}
+              {personCount && (
+                <div className="bg-blue-50 rounded-2xl p-3.5 border border-blue-100 flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-blue-500" />
+                  <div>
+                    <p className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Ilość osób</p>
+                    <p className="text-sm font-bold text-blue-900">{personCount}</p>
+                  </div>
+                </div>
+              )}
+              {preferredPlatforms.length > 0 && (
+                <div className={`rounded-2xl p-3.5 border flex items-start gap-2 ${platformOnly ? 'bg-red-50 border-red-100' : 'bg-indigo-50 border-indigo-100'}`}>
+                  <Monitor className={`w-4 h-4 mt-0.5 ${platformOnly ? 'text-red-500' : 'text-indigo-500'}`} />
+                  <div>
+                    <p className={`text-xs font-semibold uppercase tracking-wider ${platformOnly ? 'text-red-500' : 'text-indigo-500'}`}>
+                      {platformOnly ? 'Tylko z platform' : 'Preferowane platformy'}
+                    </p>
+                    <p className={`text-sm font-bold ${platformOnly ? 'text-red-900' : 'text-indigo-900'}`}>{parsedPlatformLabels.join(", ")}</p>
+                  </div>
                 </div>
               )}
               {minFollowers && (

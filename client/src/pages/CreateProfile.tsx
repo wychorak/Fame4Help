@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight, Users, Check } from "lucide-react";
+import { ChevronLeft, Camera, User, Link as LinkIcon, ChevronRight, Users, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +12,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const availableCategories = ["Gaming", "Moda", "Uroda", "Lifestyle", "Podróże", "Technologia", "Sport", "Jedzenie", "Rozrywka", "Edukacja"];
+
+const MAIN_PLATFORMS = [
+  { id: "youtube", label: "YouTube", color: "bg-red-100 text-red-700 border-red-200" },
+  { id: "instagram", label: "Instagram", color: "bg-pink-100 text-pink-700 border-pink-200" },
+  { id: "tiktok", label: "TikTok", color: "bg-gray-900 text-white border-gray-700" },
+  { id: "kick", label: "Kick", color: "bg-green-100 text-green-700 border-green-200" },
+  { id: "twitch", label: "Twitch", color: "bg-purple-100 text-purple-700 border-purple-200" },
+];
 
 export default function CreateProfile() {
   const [, setLocation] = useLocation();
@@ -26,9 +34,12 @@ export default function CreateProfile() {
   const [bio, setBio] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [followersRange, setFollowersRange] = useState("");
+  const [mainPlatform, setMainPlatform] = useState("");
   const [instagram, setInstagram] = useState("");
   const [tiktok, setTiktok] = useState("");
   const [youtube, setYoutube] = useState("");
+  const [kick, setKick] = useState("");
+  const [twitch, setTwitch] = useState("");
 
   useEffect(() => {
     if (user) {
@@ -37,9 +48,12 @@ export default function CreateProfile() {
       setCategories(user.categories || []);
       const sl = user.socialLinks || {};
       setFollowersRange(sl.followersRange || "");
+      setMainPlatform(sl.mainPlatform || "");
       setInstagram(sl.instagram || "");
       setTiktok(sl.tiktok || "");
       setYoutube(sl.youtube || "");
+      setKick(sl.kick || "");
+      setTwitch(sl.twitch || "");
     }
   }, [user]);
 
@@ -54,7 +68,19 @@ export default function CreateProfile() {
       if (instagram) platforms.push({ name: "Instagram", url: instagram, followers: "" });
       if (tiktok) platforms.push({ name: "TikTok", url: tiktok, followers: "" });
       if (youtube) platforms.push({ name: "YouTube", url: youtube, followers: "" });
-      return api.updateProfile({ username: username || undefined, bio, categories, platforms, socialLinks: { instagram, tiktok, youtube, followersRange: followersRange || "" } });
+      if (kick) platforms.push({ name: "Kick", url: kick, followers: "" });
+      if (twitch) platforms.push({ name: "Twitch", url: twitch, followers: "" });
+      return api.updateProfile({
+        username: username || undefined,
+        bio,
+        categories,
+        platforms,
+        socialLinks: {
+          instagram, tiktok, youtube, kick, twitch,
+          followersRange: followersRange || "",
+          mainPlatform: mainPlatform || "",
+        },
+      });
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
@@ -63,6 +89,40 @@ export default function CreateProfile() {
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
+
+  const platformFields = [
+    { id: "instagram", label: "Instagram", val: instagram, set: setInstagram },
+    { id: "tiktok", label: "TikTok", val: tiktok, set: setTiktok },
+    { id: "youtube", label: "YouTube", val: youtube, set: setYoutube },
+    { id: "kick", label: "Kick", val: kick, set: setKick },
+    { id: "twitch", label: "Twitch", val: twitch, set: setTwitch },
+  ];
+
+  const MainPlatformSelector = () => (
+    <div className="space-y-1.5">
+      <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
+        <Star className="w-4 h-4 text-yellow-500" />
+        Główna platforma
+      </label>
+      <div className="flex gap-2 flex-wrap">
+        {MAIN_PLATFORMS.map(p => (
+          <button
+            key={p.id}
+            onClick={() => setMainPlatform(mainPlatform === p.id ? "" : p.id)}
+            data-testid={`main-platform-${p.id}`}
+            className={`px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all ${
+              mainPlatform === p.id
+                ? `${p.color} scale-105 shadow-sm`
+                : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200'
+            }`}
+          >
+            {mainPlatform === p.id && <Star className="w-3.5 h-3.5 inline mr-1 fill-current" />}
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   if (isEditMode) {
     return (
@@ -117,6 +177,8 @@ export default function CreateProfile() {
             </div>
           </div>
 
+          <MainPlatformSelector />
+
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
               <Users className="w-4 h-4 text-gray-400" />
@@ -132,12 +194,15 @@ export default function CreateProfile() {
 
           <div className="space-y-4">
             <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Platformy</label>
-            {[{ label: "Instagram", val: instagram, set: setInstagram }, { label: "TikTok", val: tiktok, set: setTiktok }, { label: "YouTube", val: youtube, set: setYoutube }].map(({ label, val, set }) => (
-              <div key={label} className="space-y-1">
-                <label className="text-xs font-semibold text-gray-500 ml-1">{label}</label>
+            {platformFields.map(({ id, label, val, set }) => (
+              <div key={id} className="space-y-1">
+                <label className="text-xs font-semibold text-gray-500 ml-1 flex items-center gap-1.5">
+                  {label}
+                  {mainPlatform === id && <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />}
+                </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><LinkIcon className="h-4 w-4 text-gray-400" /></div>
-                  <Input value={val} onChange={(e) => set(e.target.value)} placeholder={`Link do ${label}`} className="pl-11 h-14 bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl text-base shadow-none font-medium" data-testid={`input-${label.toLowerCase()}`} />
+                  <Input value={val} onChange={(e) => set(e.target.value)} placeholder={`Link do ${label}`} className="pl-11 h-14 bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl text-base shadow-none font-medium" data-testid={`input-${id}`} />
                 </div>
               </div>
             ))}
@@ -224,12 +289,18 @@ export default function CreateProfile() {
             <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">Twoje platformy</h2>
-                <p className="text-sm text-gray-500">Dodaj linki do swoich kanałów.</p>
+                <p className="text-sm text-gray-500">Dodaj linki i wybierz główną platformę.</p>
               </div>
-              <div className="space-y-4">
-                {[{ label: "Instagram", val: instagram, set: setInstagram }, { label: "TikTok", val: tiktok, set: setTiktok }, { label: "YouTube", val: youtube, set: setYoutube }].map(({ label, val, set }) => (
-                  <div key={label} className="space-y-1.5">
-                    <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">{label}</label>
+
+              <MainPlatformSelector />
+
+              <div className="space-y-4 mt-2">
+                {platformFields.map(({ id, label, val, set }) => (
+                  <div key={id} className="space-y-1.5">
+                    <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider flex items-center gap-1.5">
+                      {label}
+                      {mainPlatform === id && <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />}
+                    </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><LinkIcon className="h-4 w-4 text-gray-400" /></div>
                       <Input value={val} onChange={(e) => set(e.target.value)} placeholder={`Link do ${label}`} className="pl-11 h-14 bg-gray-50 border-transparent focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary rounded-xl text-base shadow-none font-medium" />

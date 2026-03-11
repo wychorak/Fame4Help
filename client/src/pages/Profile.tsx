@@ -220,15 +220,19 @@ export default function Profile() {
         <div className="flex flex-wrap gap-2 mb-4">
           {profileUser.platforms && profileUser.platforms.length > 0 && profileUser.platforms.map((p: any, i: number) => {
             const url = p.url ? (p.url.startsWith('http') ? p.url : `https://${p.url}`) : null;
+            const isMain = profileUser.socialLinks?.mainPlatform && p.name.toLowerCase() === profileUser.socialLinks.mainPlatform.toLowerCase();
+            const mainClass = isMain ? 'ring-2 ring-yellow-400 bg-yellow-50 border-yellow-200' : 'bg-[#F8F9FA] border-gray-100/50';
             return url ? (
-              <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50 hover:bg-gray-100 transition-colors">
+              <a key={i} href={url} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border hover:opacity-80 transition-colors ${mainClass}`}>
+                {isMain && <svg className="w-3 h-3 text-yellow-500 fill-yellow-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>}
                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: accentColor }}></span>
-                <span className="text-xs font-bold text-gray-500 uppercase">{p.name}</span>
+                <span className={`text-xs font-bold uppercase ${isMain ? 'text-yellow-700' : 'text-gray-500'}`}>{p.name}</span>
               </a>
             ) : (
-              <div key={i} className="flex items-center gap-1.5 bg-[#F8F9FA] px-3 py-1.5 rounded-full border border-gray-100/50">
+              <div key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${mainClass}`}>
+                {isMain && <svg className="w-3 h-3 text-yellow-500 fill-yellow-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>}
                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: accentColor }}></span>
-                <span className="text-xs font-bold text-gray-500 uppercase">{p.name}</span>
+                <span className={`text-xs font-bold uppercase ${isMain ? 'text-yellow-700' : 'text-gray-500'}`}>{p.name}</span>
               </div>
             );
           })}

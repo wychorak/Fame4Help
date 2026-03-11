@@ -1,13 +1,28 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Filter, Heart, Tag, X, Send, Users, Clock, FileText, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { Filter, Heart, Tag, X, Send, Users, Clock, FileText, SlidersHorizontal, ChevronDown, UserPlus, Monitor } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { getCategoryConfig, CATEGORY_CONFIG } from "@/lib/categoryConfig";
 import { getFollowersRangeIndex, FOLLOWERS_RANGES } from "@shared/schema";
+
+function parseCampaignMeta(requirements: string[] | undefined) {
+  const meta: { personCount?: string; platforms?: string[]; platformOnly?: boolean } = {};
+  if (!requirements) return meta;
+  for (const r of requirements) {
+    if (r.startsWith("__personCount:")) meta.personCount = r.split(":")[1];
+    else if (r.startsWith("__platforms:")) meta.platforms = r.split(":")[1].split(",");
+    else if (r.startsWith("__platformOnly:")) meta.platformOnly = r.split(":")[1] === "true";
+  }
+  return meta;
+}
+
+const PLATFORM_LABELS: Record<string, string> = {
+  youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", kick: "Kick", twitch: "Twitch",
+};
 
 function timeAgo(date: string | Date) {
   const d = new Date(date);
@@ -406,6 +421,26 @@ export default function Home() {
                     Min. {offer.minFollowers}
                   </span>
                 )}
+                {(() => {
+                  const meta = parseCampaignMeta(offer.requirements);
+                  return (
+                    <>
+                      {meta.personCount && (
+                        <span className="text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 bg-blue-100 text-blue-700">
+                          <UserPlus className="w-3.5 h-3.5" />
+                          {meta.personCount} {parseInt(meta.personCount) === 1 ? 'osoba' : parseInt(meta.personCount) < 5 ? 'osoby' : 'osób'}
+                        </span>
+                      )}
+                      {meta.platforms && meta.platforms.length > 0 && (
+                        <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${meta.platformOnly ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                          <Monitor className="w-3.5 h-3.5" />
+                          {meta.platforms.map(p => PLATFORM_LABELS[p] || p).join(", ")}
+                          {meta.platformOnly && " ⚡"}
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100/50">
