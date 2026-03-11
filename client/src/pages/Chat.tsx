@@ -83,13 +83,27 @@ export default function Chat() {
   }, [messages]);
 
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const onResize = () => {
-      setTimeout(scrollToBottom, 100);
+    const update = () => {
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--chat-vh', String(Math.floor(h)));
+      setTimeout(scrollToBottom, 50);
     };
-    vv.addEventListener("resize", onResize);
-    return () => vv.removeEventListener("resize", onResize);
+    update();
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener("resize", update);
+      vv.addEventListener("scroll", update);
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      if (vv) {
+        vv.removeEventListener("resize", update);
+        vv.removeEventListener("scroll", update);
+      }
+      window.removeEventListener("resize", update);
+      document.documentElement.style.removeProperty('--chat-vh');
+    };
   }, []);
 
   const handleSend = (e: React.FormEvent) => {
