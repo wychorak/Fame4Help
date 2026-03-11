@@ -26,6 +26,7 @@ export interface IStorage {
   getFavoritedCampaigns(userId: string): Promise<any[]>;
   getApplicationCounts(): Promise<Record<string, number>>;
   deleteExpiredCampaigns(): Promise<number>;
+  cleanupDuplicateFavorites(): Promise<void>;
 }
 
 export class SupabaseStorage implements IStorage {
@@ -224,11 +225,11 @@ export class SupabaseStorage implements IStorage {
     const { data: existing } = await supabase.from("favorites")
       .select("*")
       .eq("user_id", userId)
-      .eq("campaign_id", campaignId)
-      .single();
+      .eq("campaign_id", campaignId);
 
-    if (existing) {
-      await supabase.from("favorites").delete().eq("id", existing.id);
+    if (existing && existing.length > 0) {
+      const ids = existing.map(f => f.id);
+      await supabase.from("favorites").delete().in("id", ids);
       return false;
     } else {
       await supabase.from("favorites").insert({ user_id: userId, campaign_id: campaignId });
@@ -238,16 +239,41 @@ export class SupabaseStorage implements IStorage {
 
   async getFavorites(userId: string) {
     const { data } = await supabase.from("favorites").select("campaign_id").eq("user_id", userId);
-    return (data || []).map(f => f.campaign_id);
+    const unique = [...new Set((data || []).map(f => f.campaign_id))];
+    return unique;
   }
 
   async getFavoriteCounts() {
-    const { data } = await supabase.from("favorites").select("campaign_id");
+    const { data } = await supabase.from("favorites").select("campaign_id, user_id");
+    const seen = new Set<string>();
     const counts: Record<string, number> = {};
     (data || []).forEach(f => {
-      counts[f.campaign_id] = (counts[f.campaign_id] || 0) + 1;
+      const key = `${f.user_id}:${f.campaign_id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        counts[f.campaign_id] = (counts[f.campaign_id] || 0) + 1;
+      }
     });
     return counts;
+  }
+
+  async cleanupDuplicateFavorites() {
+    const { data } = await supabase.from("favorites").select("*").order("created_at", { ascending: true });
+    if (!data || data.length === 0) return;
+    const seen = new Set<string>();
+    const toDelete: string[] = [];
+    for (const f of data) {
+      const key = `${f.user_id}:${f.campaign_id}`;
+      if (seen.has(key)) {
+        toDelete.push(f.id);
+      } else {
+        seen.add(key);
+      }
+    }
+    if (toDelete.length > 0) {
+      await supabase.from("favorites").delete().in("id", toDelete);
+      console.log(`Cleaned up ${toDelete.length} duplicate favorites`);
+    }
   }
 
   async getFavoritedCampaigns(userId: string) {

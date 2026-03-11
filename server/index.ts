@@ -23,6 +23,14 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  res.set("ETag", `"${Date.now()}"`);
+  next();
+});
+
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -100,6 +108,9 @@ app.use((req, res, next) => {
     () => {
       log(`serving on port ${port}`);
 
+      storage.cleanupDuplicateFavorites().catch(err => {
+        console.error("Cleanup duplicates error:", err);
+      });
       storage.deleteExpiredCampaigns().then(count => {
         if (count > 0) log(`Usunięto ${count} wygasłych ogłoszeń`);
       });
