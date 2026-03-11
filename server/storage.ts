@@ -178,7 +178,13 @@ export class SupabaseStorage implements IStorage {
       text: data.text,
     };
     if (data.campaignId) insertData.campaign_id = data.campaignId;
-    const { data: msg, error } = await supabase.from("messages").insert(insertData).select().single();
+    let { data: msg, error } = await supabase.from("messages").insert(insertData).select().single();
+    if (error && data.campaignId) {
+      delete insertData.campaign_id;
+      const retry = await supabase.from("messages").insert(insertData).select().single();
+      msg = retry.data;
+      error = retry.error;
+    }
     if (error) throw new Error(error.message);
     return msg;
   }
@@ -273,7 +279,9 @@ export class SupabaseStorage implements IStorage {
 
     const ids = expired.map(c => c.id);
     await supabase.from("favorites").delete().in("campaign_id", ids);
-    await supabase.from("messages").delete().in("campaign_id", ids);
+    try {
+      await supabase.from("messages").delete().in("campaign_id", ids);
+    } catch (_) {}
     await supabase.from("applications").delete().in("campaign_id", ids);
     await supabase.from("campaigns").delete().in("id", ids);
     return ids.length;
