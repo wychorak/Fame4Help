@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, MoreVertical, Send, Image as ImageIcon, Trash2, Flag, Ban, CheckCheck, Briefcase, Lock } from "lucide-react";
+import { ChevronLeft, MoreVertical, Send, Image as ImageIcon, Flag, Ban, CheckCheck, Briefcase, Lock, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -27,6 +27,7 @@ export default function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [showBlockConfirm, setShowBlockConfirm] = useState(false);
 
   const { data: otherUser } = useQuery({
     queryKey: ["user", otherUserId],
@@ -39,13 +40,20 @@ export default function Chat() {
     enabled: !!user,
   });
 
+  const { data: blockStatus } = useQuery({
+    queryKey: ["block-status", otherUserId],
+    queryFn: () => api.checkBlocked(otherUserId),
+    enabled: !!user,
+  });
+
   const { data: messages = [] } = useQuery({
     queryKey: ["messages", otherUserId],
     queryFn: () => api.getMessages(otherUserId),
     refetchInterval: 3000,
   });
 
-  const canChat = !!campaignContext;
+  const isBlockedChat = blockStatus?.blocked === true;
+  const canChat = !!campaignContext && !isBlockedChat;
 
   const groupedMessages = useMemo(() => {
     const groups: { [key: string]: any[] } = {};
@@ -68,6 +76,19 @@ export default function Chat() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["messages", otherUserId] });
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    },
+    onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
+  });
+
+  const blockMutation = useMutation({
+    mutationFn: () => api.blockUser(otherUserId),
+    onSuccess: () => {
+      toast({ title: "Zablokowano", description: `${otherUser?.name || "Użytkownik"} został zablokowany.` });
+      setShowBlockConfirm(false);
+      queryClient.invalidateQueries({ queryKey: ["messages", otherUserId] });
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      queryClient.invalidateQueries({ queryKey: ["block-status", otherUserId] });
+      setLocation("/messages");
     },
     onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
   });
@@ -114,24 +135,15 @@ export default function Chat() {
     inputRef.current?.focus();
   };
 
-  const handleDeleteConversation = () => {
-    toast({ title: "Funkcja w przygotowaniu", description: "Usuwanie konwersacji będzie dostępne wkrótce." });
-  };
-
   const handleReport = () => {
     const name = otherUser?.name || "Użytkownik";
     setLocation(`/report?type=user&userId=${otherUserId}&userName=${encodeURIComponent(name)}`);
   };
 
-  const handleBlock = () => {
-    toast({ title: "Funkcja w przygotowaniu", description: "Blokowanie użytkowników będzie dostępne wkrótce." });
-  };
-
   const isSystemMessage = (text: string) => {
     const lowerText = text.toLowerCase();
     return text.includes("🎉") || 
-           (lowerText.includes("zgłoszenie") && lowerText.includes("kampanii")) ||
-           lowerText.includes("spam");
+           (lowerText.includes("zgłoszenie") && lowerText.includes("kampanii"));
   };
 
   return (
@@ -159,15 +171,11 @@ export default function Chat() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={handleDeleteConversation} className="text-red-600" data-testid="menu-item-delete">
-              <Trash2 className="mr-2 h-4 w-4" />
-              <span>Usuń konwersację</span>
-            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleReport} data-testid="menu-item-report">
               <Flag className="mr-2 h-4 w-4" />
               <span>Zgłoś</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleBlock} className="text-red-600" data-testid="menu-item-block">
+            <DropdownMenuItem onClick={() => setShowBlockConfirm(true)} className="text-red-600" data-testid="menu-item-block">
               <Ban className="mr-2 h-4 w-4" />
               <span>Zablokuj</span>
             </DropdownMenuItem>
@@ -196,11 +204,19 @@ export default function Chat() {
           <div className="text-center py-12"><p className="text-gray-400 text-sm">Rozpocznij konwersację...</p></div>
         )}
 
-        {!contextLoading && !canChat && messages.length === 0 && (
+        {!contextLoading && !canChat && messages.length === 0 && !isBlockedChat && (
           <div className="text-center py-12 px-6">
             <Lock className="w-12 h-12 text-gray-200 mx-auto mb-4" />
             <p className="text-gray-500 font-semibold mb-2">Brak aktywnej współpracy</p>
             <p className="text-xs text-gray-400">Czat jest dostępny tylko między autorem ogłoszenia a zaakceptowanym twórcą.</p>
+          </div>
+        )}
+
+        {isBlockedChat && messages.length === 0 && (
+          <div className="text-center py-12 px-6">
+            <Ban className="w-12 h-12 text-red-200 mx-auto mb-4" />
+            <p className="text-gray-500 font-semibold mb-2">Użytkownik zablokowany</p>
+            <p className="text-xs text-gray-400">Nie możesz wymieniać wiadomości z tym użytkownikiem.</p>
           </div>
         )}
 
@@ -262,7 +278,12 @@ export default function Chat() {
       </div>
 
       <div className="bg-white px-4 py-3 border-t border-gray-100 flex-shrink-0">
-        {canChat ? (
+        {isBlockedChat ? (
+          <div className="flex items-center justify-center gap-2 py-2 text-red-400">
+            <Ban className="w-4 h-4" />
+            <span className="text-sm font-medium">Użytkownik zablokowany</span>
+          </div>
+        ) : canChat ? (
           <form onSubmit={handleSend} className="flex items-center gap-2">
             <button type="button" className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors" data-testid="button-attach-image">
               <ImageIcon className="w-5 h-5" />
@@ -294,6 +315,53 @@ export default function Chat() {
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {showBlockConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] flex items-center justify-center px-6"
+            onClick={() => setShowBlockConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl"
+            >
+              <div className="flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
+                  <AlertTriangle className="w-7 h-7 text-red-500" />
+                </div>
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 text-center mb-2">Zablokować użytkownika?</h3>
+              <p className="text-sm text-gray-500 text-center mb-6 leading-relaxed">
+                Cała konwersacja z <span className="font-semibold text-gray-700">{otherUser?.name || "tym użytkownikiem"}</span> zostanie usunięta. Zablokowana osoba nie będzie mogła do Ciebie pisać.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowBlockConfirm(false)}
+                  className="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition-colors"
+                  data-testid="block-cancel"
+                >
+                  Anuluj
+                </button>
+                <button
+                  onClick={() => blockMutation.mutate()}
+                  disabled={blockMutation.isPending}
+                  className="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold text-sm hover:bg-red-600 transition-colors disabled:opacity-50"
+                  data-testid="block-confirm"
+                >
+                  {blockMutation.isPending ? "Blokowanie..." : "Zablokuj"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

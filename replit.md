@@ -10,7 +10,8 @@ A premium mobile marketplace connecting emerging brands with influencers and con
 
 ## Database
 Supabase PostgreSQL. Tables: users, campaigns, applications, messages, favorites.
-Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
+Session store and blocks table use Replit's built-in PostgreSQL (DATABASE_URL).
+Blocks table is auto-created on startup.
 
 ## Environment Variables
 - `SUPABASE_URL` - Supabase project URL
@@ -38,7 +39,9 @@ Session store uses Replit's built-in PostgreSQL (DATABASE_URL).
 - Chat restricted to campaign owner + accepted applicant only; shows campaign context banner
 - Messages table includes campaign_id for context tracking
 - Conversations list shows campaign name alongside user info
-- Real-time messaging with date separators, system message styling, options menu (delete/report/block with toast feedback)
+- Real-time messaging with date separators, system message styling, options menu (report/block)
+- User blocking: deletes entire conversation, blocks messaging in both directions, filtered from conversations list
+- Professional filter panel on Home: category, compensation type, follower range, sorting with active filter badges
 - User search
 - Favorites
 - Profile viewing (/profile/:id) for viewing other users' profiles

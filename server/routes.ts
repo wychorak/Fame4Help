@@ -320,7 +320,13 @@ export async function registerRoutes(
   // ============ MESSAGES ============
   app.get("/api/messages/conversations", requireAuth, async (req, res) => {
     const convos = await storage.getConversations(req.session.userId!);
-    res.json(convertKeys(convos.map((c: any) => {
+    const { rows: blockRows } = await pool.query(
+      "SELECT blocker_id, blocked_id FROM blocks WHERE blocker_id = $1 OR blocked_id = $1",
+      [req.session.userId!]
+    );
+    const blockedIds = new Set(blockRows.map((r: any) => r.blocker_id === req.session.userId! ? r.blocked_id : r.blocker_id));
+    const filtered = convos.filter((c: any) => !blockedIds.has(c.user.id));
+    res.json(convertKeys(filtered.map((c: any) => {
       const { password: _, ...user } = c.user;
       return { ...c, user };
     })));
@@ -344,6 +350,15 @@ export async function registerRoutes(
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
 
       const receiverId = parsed.data.receiverId;
+
+      const { rows: blockRows } = await pool.query(
+        "SELECT id FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1",
+        [req.session.userId!, receiverId]
+      );
+      if (blockRows.length > 0) {
+        return res.status(403).json({ message: "Nie możesz wysłać wiadomości do tego użytkownika." });
+      }
+
       const acceptedApp = await storage.getAcceptedApplicationBetween(req.session.userId!, receiverId);
       if (!acceptedApp) {
         return res.status(403).json({ message: "Możesz pisać tylko z osobami, z którymi masz zaakceptowaną współpracę." });
@@ -358,6 +373,34 @@ export async function registerRoutes(
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
+  });
+
+  // ============ BLOCKS ============
+  app.post("/api/blocks/:userId", requireAuth, async (req, res) => {
+    try {
+      const blockerId = req.session.userId!;
+      const blockedId = req.params.userId;
+      if (blockerId === blockedId) return res.status(400).json({ message: "Nie możesz zablokować siebie" });
+
+      await pool.query(
+        "INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [blockerId, blockedId]
+      );
+      await storage.blockUser(blockerId, blockedId);
+      res.json({ blocked: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/blocks/check/:userId", requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const otherId = req.params.userId;
+    const { rows } = await pool.query(
+      "SELECT id FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1",
+      [userId, otherId]
+    );
+    res.json({ blocked: rows.length > 0 });
   });
 
   // ============ FAVORITES ============

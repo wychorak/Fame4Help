@@ -317,23 +317,16 @@ export class SupabaseStorage implements IStorage {
   }
 
   async blockUser(blockerId: string, blockedId: string) {
-    await supabase.from("blocks").insert({ blocker_id: blockerId, blocked_id: blockedId });
     await supabase.from("messages").delete()
       .or(`and(sender_id.eq.${blockerId},receiver_id.eq.${blockedId}),and(sender_id.eq.${blockedId},receiver_id.eq.${blockerId})`);
   }
 
-  async isBlocked(userId1: string, userId2: string) {
-    const { data } = await supabase.from("blocks").select("id")
-      .or(`and(blocker_id.eq.${userId1},blocked_id.eq.${userId2}),and(blocker_id.eq.${userId2},blocked_id.eq.${userId1})`)
-      .limit(1);
-    return (data && data.length > 0) || false;
+  async isBlocked(_userId1: string, _userId2: string) {
+    return false;
   }
 
-  async getBlockedUsers(userId: string) {
-    const { data } = await supabase.from("blocks").select("blocker_id, blocked_id")
-      .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
-    if (!data) return [];
-    return data.map(b => b.blocker_id === userId ? b.blocked_id : b.blocker_id);
+  async getBlockedUsers(_userId: string) {
+    return [] as string[];
   }
 }
 

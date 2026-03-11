@@ -58,4 +58,8 @@ export const api = {
   getFavoriteCounts: () => fetchAPI("/api/favorites/counts"),
   getFavoritedCampaigns: () => fetchAPI("/api/favorites/campaigns"),
   getApplicationCounts: () => fetchAPI("/api/applications/counts"),
+
+  blockUser: (userId: string) =>
+    fetchAPI(`/api/blocks/${userId}`, { method: "POST" }),
+  checkBlocked: (userId: string) => fetchAPI(`/api/blocks/check/${userId}`),
 };
