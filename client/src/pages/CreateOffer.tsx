@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, CheckCircle2, ChevronRight, Users } from "lucide-react";
+import { ChevronLeft, CheckCircle2, ChevronRight, Users, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +12,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { FOLLOWERS_RANGES } from "@shared/schema";
 
 const ALL_CATEGORIES = ["Moda", "Gaming", "Technologia", "Sport", "Uroda", "Lifestyle", "Podróże", "Muzyka"];
+const DURATION_OPTIONS = [
+  { value: 1, label: "1 dzień" },
+  { value: 3, label: "3 dni" },
+  { value: 7, label: "7 dni" },
+  { value: 14, label: "14 dni" },
+  { value: 21, label: "21 dni" },
+  { value: 30, label: "30 dni" },
+];
 
 export default function CreateOffer() {
   const [, setLocation] = useLocation();
@@ -25,6 +33,7 @@ export default function CreateOffer() {
   const [compensationType, setCompensationType] = useState("barter");
   const [compensationValue, setCompensationValue] = useState("");
   const [minFollowers, setMinFollowers] = useState("");
+  const [durationDays, setDurationDays] = useState<number>(7);
 
   const createMutation = useMutation({
     mutationFn: () => api.createCampaign({
@@ -33,6 +42,7 @@ export default function CreateOffer() {
       compensationType,
       compensationValue,
       minFollowers: minFollowers || undefined,
+      durationDays,
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
@@ -126,6 +136,29 @@ export default function CreateOffer() {
                 className="h-14 bg-white border-gray-200 focus-visible:ring-primary rounded-xl"
               />
             </div>
+            <div className="space-y-2 mt-6">
+              <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-gray-400" />
+                Czas trwania ogłoszenia
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {DURATION_OPTIONS.map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setDurationDays(opt.value)}
+                    data-testid={`duration-${opt.value}`}
+                    className={`py-3 rounded-xl text-sm font-bold transition-all ${
+                      durationDays === opt.value
+                        ? 'bg-primary/10 border-2 border-primary text-primary'
+                        : 'bg-white border border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Button onClick={() => setStep(3)} className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 text-white mt-8">
               Dalej <ChevronRight className="w-5 h-5 ml-2" />
             </Button>
@@ -163,6 +196,13 @@ export default function CreateOffer() {
                   </div>
                 </div>
               )}
+              <div className="bg-orange-50 rounded-2xl p-3.5 border border-orange-100 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-orange-500" />
+                <div>
+                  <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider">Czas trwania</p>
+                  <p className="text-sm font-bold text-orange-900">{durationDays} {durationDays === 1 ? 'dzień' : 'dni'}</p>
+                </div>
+              </div>
             </div>
 
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex gap-3">

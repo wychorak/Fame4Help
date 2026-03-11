@@ -189,9 +189,14 @@ export async function registerRoutes(
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers } = req.body;
+      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers, durationDays } = req.body;
       if (!title || !description || !compensationType) {
         return res.status(400).json({ message: "Title, description and compensation type are required" });
+      }
+      const days = durationDays ? parseInt(durationDays) : null;
+      let expiresAt = null;
+      if (days && days > 0 && days <= 30) {
+        expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
       }
       const campaign = await storage.createCampaign({
         brand_id: req.session.userId,
@@ -203,6 +208,8 @@ export async function registerRoutes(
         compensation_value: compensationValue || null,
         compensation_description: minFollowers || null,
         image: image || null,
+        duration_days: days,
+        expires_at: expiresAt,
       });
       res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
@@ -353,6 +360,11 @@ export async function registerRoutes(
 
   app.get("/api/favorites/counts", async (_req, res) => {
     const counts = await storage.getFavoriteCounts();
+    res.json(counts);
+  });
+
+  app.get("/api/applications/counts", async (_req, res) => {
+    const counts = await storage.getApplicationCounts();
     res.json(counts);
   });
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Filter, Heart, Tag, X, Send, Users, ArrowDownUp } from "lucide-react";
+import { Filter, Heart, Tag, X, Send, Users, ArrowDownUp, Clock, FileText } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,6 +16,19 @@ function timeAgo(date: string | Date) {
   if (diff < 3600) return `${Math.floor(diff / 60)} min temu`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} godz. temu`;
   return `${Math.floor(diff / 86400)} dni temu`;
+}
+
+function timeLeft(expiresAt: string | null | undefined) {
+  if (!expiresAt) return null;
+  const exp = new Date(expiresAt).getTime();
+  const now = Date.now();
+  const diff = exp - now;
+  if (diff <= 0) return "Wygasło";
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  if (days > 1) return `${days} dni`;
+  if (days === 1) return `1 dzień`;
+  return `${hours} godz.`;
 }
 
 export default function Home() {
@@ -52,6 +65,11 @@ export default function Home() {
   const { data: favCounts = {} } = useQuery({
     queryKey: ["favoriteCounts"],
     queryFn: api.getFavoriteCounts,
+  });
+
+  const { data: appCounts = {} } = useQuery({
+    queryKey: ["applicationCounts"],
+    queryFn: api.getApplicationCounts,
   });
 
   const applyMutation = useMutation({
@@ -224,11 +242,30 @@ export default function Home() {
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100/50">
                 <div className="flex items-start gap-2.5">
                   <Tag className="w-4 h-4 text-primary mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-0.5">Wynagrodzenie</span>
                     <span className="text-sm font-semibold text-gray-900 block capitalize">{offer.compensationType === "paid" ? "Płatne" : "Barter"}</span>
                     {offer.compensationValue && <span className="text-xs text-gray-600 block">{offer.compensationValue}{offer.compensationType === "paid" && !offer.compensationValue.includes("zł") ? " zł" : ""}</span>}
                   </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 flex-wrap">
+                {offer.expiresAt && (() => {
+                  const remaining = timeLeft(offer.expiresAt);
+                  const isUrgent = remaining && !remaining.includes("dni") && remaining !== "Wygasło";
+                  return (
+                    <div className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${
+                      remaining === "Wygasło" ? "bg-red-100 text-red-600" : isUrgent ? "bg-orange-100 text-orange-600" : "bg-blue-50 text-blue-600"
+                    }`} data-testid={`time-left-${offer.id}`}>
+                      <Clock className="w-3.5 h-3.5" />
+                      {remaining === "Wygasło" ? remaining : `Pozostało ${remaining}`}
+                    </div>
+                  );
+                })()}
+                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500" data-testid={`app-count-${offer.id}`}>
+                  <FileText className="w-3.5 h-3.5" />
+                  {appCounts[offer.id] || 0} {(appCounts[offer.id] || 0) === 1 ? 'aplikacja' : 'aplikacji'}
                 </div>
               </div>
 

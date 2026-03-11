@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { storage } from "./storage";
 
 const app = express();
 const httpServer = createServer(app);
@@ -98,6 +99,15 @@ app.use((req, res, next) => {
     },
     () => {
       log(`serving on port ${port}`);
+
+      storage.deleteExpiredCampaigns().then(count => {
+        if (count > 0) log(`Usunięto ${count} wygasłych ogłoszeń`);
+      });
+      setInterval(() => {
+        storage.deleteExpiredCampaigns().then(count => {
+          if (count > 0) log(`Usunięto ${count} wygasłych ogłoszeń`);
+        });
+      }, 60 * 60 * 1000);
     },
   );
 })();

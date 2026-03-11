@@ -24,6 +24,8 @@ export interface IStorage {
   getFavorites(userId: string): Promise<string[]>;
   getFavoriteCounts(): Promise<Record<string, number>>;
   getFavoritedCampaigns(userId: string): Promise<any[]>;
+  getApplicationCounts(): Promise<Record<string, number>>;
+  deleteExpiredCampaigns(): Promise<number>;
 }
 
 export class SupabaseStorage implements IStorage {
@@ -248,6 +250,33 @@ export class SupabaseStorage implements IStorage {
     const ids = favs.map(f => f.campaign_id);
     const { data: campaigns } = await supabase.from("campaigns").select("*, brand:users!campaigns_brand_id_fkey(*)").in("id", ids);
     return campaigns || [];
+  }
+
+  async getApplicationCounts() {
+    const { data } = await supabase.from("applications").select("campaign_id");
+    const counts: Record<string, number> = {};
+    (data || []).forEach(a => {
+      counts[a.campaign_id] = (counts[a.campaign_id] || 0) + 1;
+    });
+    return counts;
+  }
+
+  async deleteExpiredCampaigns() {
+    const now = new Date().toISOString();
+    const { data: expired } = await supabase
+      .from("campaigns")
+      .select("id")
+      .not("expires_at", "is", null)
+      .lt("expires_at", now);
+
+    if (!expired || expired.length === 0) return 0;
+
+    const ids = expired.map(c => c.id);
+    await supabase.from("favorites").delete().in("campaign_id", ids);
+    await supabase.from("messages").delete().in("campaign_id", ids);
+    await supabase.from("applications").delete().in("campaign_id", ids);
+    await supabase.from("campaigns").delete().in("id", ids);
+    return ids.length;
   }
 }
 

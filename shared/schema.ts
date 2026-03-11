@@ -32,6 +32,8 @@ export const campaigns = pgTable("campaigns", {
   compensationValue: text("compensation_value"),
   compensationDescription: text("compensation_description"),
   image: text("image"),
+  durationDays: integer("duration_days"),
+  expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

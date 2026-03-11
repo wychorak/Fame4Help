@@ -57,4 +57,5 @@ export const api = {
   getCampaignContext: (userId: string) => fetchAPI(`/api/messages/campaign-context/${userId}`),
   getFavoriteCounts: () => fetchAPI("/api/favorites/counts"),
   getFavoritedCampaigns: () => fetchAPI("/api/favorites/campaigns"),
+  getApplicationCounts: () => fetchAPI("/api/applications/counts"),
 };
