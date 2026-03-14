@@ -9,15 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import { getCategoryConfig, CATEGORY_CONFIG } from "@/lib/categoryConfig";
 import { getFollowersRangeIndex, FOLLOWERS_RANGES } from "@shared/schema";
 
-function parseCampaignMeta(requirements: string[] | undefined) {
-  const meta: { personCount?: string; platforms?: string[]; platformOnly?: boolean } = {};
-  if (!requirements) return meta;
-  for (const r of requirements) {
-    if (r.startsWith("__personCount:")) meta.personCount = r.split(":")[1];
-    else if (r.startsWith("__platforms:")) meta.platforms = r.split(":")[1].split(",");
-    else if (r.startsWith("__platformOnly:")) meta.platformOnly = r.split(":")[1] === "true";
-  }
-  return meta;
+function parseCampaignMeta(offer: any) {
+  const m = offer.campaignMeta || {};
+  return {
+    personCount: m.personCount || undefined,
+    platforms: m.platforms ? m.platforms.split(",") : undefined,
+    platformOnly: m.platformOnly === "true",
+  };
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -422,7 +420,7 @@ export default function Home() {
                   </span>
                 )}
                 {(() => {
-                  const meta = parseCampaignMeta(offer.requirements);
+                  const meta = parseCampaignMeta(offer);
                   return (
                     <>
                       {meta.personCount && (

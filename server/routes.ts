@@ -19,6 +19,28 @@ function snakeToCamel(str: string): string {
   return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 }
 
+function enrichCampaign(c: any) {
+  const reqs = c.requirements || [];
+  const extras: any = {};
+  const cleanReqs: string[] = [];
+  for (const r of reqs) {
+    if (typeof r === 'string' && r.startsWith('__')) {
+      const [key, ...rest] = r.substring(2).split(':');
+      extras[key] = rest.join(':');
+    } else {
+      cleanReqs.push(r);
+    }
+  }
+  return {
+    ...c,
+    requirements: cleanReqs,
+    duration_days: extras.durationDays ? parseInt(extras.durationDays) : null,
+    expires_at: extras.expiresAt || null,
+    min_followers: c.compensation_description || null,
+    campaign_meta: extras,
+  };
+}
+
 function convertKeys(obj: any): any {
   if (Array.isArray(obj)) return obj.map(convertKeys);
   if (obj !== null && typeof obj === "object" && !(obj instanceof Date)) {
@@ -180,18 +202,18 @@ export async function registerRoutes(
     });
     res.json(convertKeys(result.map((c: any) => {
       const { password: _, ...brand } = c.brand;
-      return { ...c, brand, min_followers: c.compensation_description };
+      return enrichCampaign({ ...c, brand });
     })));
   });
 
   app.get("/api/campaigns/brand/me", requireAuth, async (req, res) => {
     const result = await storage.getCampaignsByBrand(req.session.userId!);
-    res.json(convertKeys(result));
+    res.json(convertKeys(result.map(enrichCampaign)));
   });
 
   app.get("/api/campaigns/user/:userId", async (req, res) => {
     const result = await storage.getCampaignsByBrand(req.params.userId);
-    res.json(convertKeys(result));
+    res.json(convertKeys(result.map(enrichCampaign)));
   });
 
   app.get("/api/campaigns/:id", async (req, res) => {
@@ -199,7 +221,7 @@ export async function registerRoutes(
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
     const brandUser = await storage.getUser(campaign.brand_id);
     const { password: _, ...brand } = brandUser || {} as any;
-    res.json(convertKeys({ ...campaign, brand, min_followers: campaign.compensation_description }));
+    res.json(convertKeys(enrichCampaign({ ...campaign, brand })));
   });
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
@@ -213,18 +235,19 @@ export async function registerRoutes(
       if (days && days > 0 && days <= 30) {
         expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
       }
+      const reqs = Array.isArray(requirements) ? [...requirements] : [];
+      if (days) reqs.push(`__durationDays:${days}`);
+      if (expiresAt) reqs.push(`__expiresAt:${expiresAt}`);
       const campaign = await storage.createCampaign({
         brand_id: req.session.userId,
         title,
         description,
         categories: categories || [],
-        requirements: requirements || [],
+        requirements: reqs,
         compensation_type: compensationType,
         compensation_value: compensationValue || null,
         compensation_description: minFollowers || null,
         image: image || null,
-        duration_days: days,
-        expires_at: expiresAt,
       });
       res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
@@ -428,7 +451,7 @@ export async function registerRoutes(
 
   app.get("/api/favorites/campaigns", requireAuth, async (req, res) => {
     const campaigns = await storage.getFavoritedCampaigns(req.session.userId!);
-    res.json(convertKeys(campaigns));
+    res.json(convertKeys(campaigns.map(enrichCampaign)));
   });
 
   const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
