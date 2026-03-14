@@ -57,7 +57,7 @@ export default function Home() {
 
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
   const [filterCompType, setFilterCompType] = useState<string | null>(null);
-  const [filterAvailable, setFilterAvailable] = useState(false);
+  const [filterAvailable, setFilterAvailable] = useState(true);
   const [filterMinFollowers, setFilterMinFollowers] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
 

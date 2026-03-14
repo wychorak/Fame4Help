@@ -135,7 +135,7 @@ export default function CreateProfile() {
           <div className="w-10" />
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6 pb-20 space-y-6">
+        <div className="flex-1 overflow-y-auto px-6 py-6 pb-8 space-y-6">
           <div className="flex justify-center mb-2">
             <div className="w-24 h-24 rounded-full border-2 border-dashed border-primary/50 bg-primary/5 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-primary/10 transition-colors">
               {user?.avatar ? (
@@ -226,7 +226,7 @@ export default function CreateProfile() {
         <div className="w-10 text-xs font-bold text-gray-400 text-right">{step}/3</div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6 pb-20">
+      <div className="flex-1 overflow-y-auto px-6 py-6 pb-8">
         <div className="w-full h-1.5 bg-gray-100 rounded-full mb-8 overflow-hidden">
           <motion.div className="h-full bg-primary" initial={{ width: `${((step - 1) / 3) * 100}%` }} animate={{ width: `${(step / 3) * 100}%` }} transition={{ duration: 0.3 }} />
         </div>

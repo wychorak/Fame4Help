@@ -92,7 +92,7 @@ export default function CreateOffer() {
         <div className="w-10 text-xs font-bold text-gray-400 text-right">{step}/3</div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-6 pb-24">
+      <div className="flex-1 overflow-y-auto px-5 py-6 pb-8">
         {step === 1 && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
             <div>
@@ -321,7 +321,7 @@ export default function CreateOffer() {
               </div>
             </div>
 
-            <Button onClick={() => createMutation.mutate()} disabled={createMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-8 shadow-lg shadow-primary/30">
+            <Button onClick={() => createMutation.mutate()} disabled={createMutation.isPending} className="w-full h-14 rounded-xl text-base font-bold bg-primary text-white mt-4 shadow-lg shadow-primary/30">
               {createMutation.isPending ? "Publikowanie..." : "Publikuj Ofertę"}
             </Button>
           </motion.div>
