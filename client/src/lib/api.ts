@@ -1,15 +1,28 @@
 import { queryClient } from "./queryClient";
 
 async function fetchAPI(url: string, options?: RequestInit) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...options?.headers },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(body.message || "Request failed");
+  try {
+    const res = await fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers: { "Content-Type": "application/json", ...options?.headers },
+    });
+    if (!res.ok) {
+      let body;
+      try {
+        body = await res.json();
+      } catch (e) {
+        body = { message: `${res.status} ${res.statusText}` };
+      }
+      throw new Error(body.message || `Request failed with status ${res.status}`);
+    }
+    return res.json();
+  } catch (error: any) {
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error("Network error - please check your connection");
+    }
+    throw error;
   }
-  return res.json();
 }
 
 export const api = {
