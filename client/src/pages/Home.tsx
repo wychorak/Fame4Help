@@ -474,9 +474,9 @@ export default function Home() {
               {(() => {
                 const userRange = user?.socialLinks?.followersRange || null;
                 const minRequired = offer.minFollowers;
-                const belowMin = minRequired && getFollowersRangeIndex(userRange) < getFollowersRangeIndex(minRequired);
                 const isBrand = user?.role === 'brand';
                 const isOwner = user?.id === offer.brandId;
+                const belowMin = !isOwner && minRequired && getFollowersRangeIndex(userRange) < getFollowersRangeIndex(minRequired);
                 const cantApply = isBrand || isOwner || belowMin;
 
                 return (
