@@ -18,8 +18,20 @@ function parseCampaignMeta(offer: any) {
   };
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", kick: "Kick", twitch: "Twitch",
+const PLATFORM_OPTIONS = [
+  { id: "youtube", label: "YouTube", color: "bg-red-100 text-red-700 border-red-200" },
+  { id: "instagram", label: "Instagram", color: "bg-pink-100 text-pink-700 border-pink-200" },
+  { id: "tiktok", label: "TikTok", color: "bg-gray-900 text-white border-gray-700" },
+  { id: "kick", label: "Kick", color: "bg-green-100 text-green-700 border-green-200" },
+  { id: "twitch", label: "Twitch", color: "bg-purple-100 text-purple-700 border-purple-200" },
+];
+
+const PLATFORM_LABELS: Record<string, { label: string; color: string }> = {
+  youtube: { label: "YouTube", color: "bg-red-100 text-red-700" },
+  instagram: { label: "Instagram", color: "bg-pink-100 text-pink-700" },
+  tiktok: { label: "TikTok", color: "bg-gray-900 text-white" },
+  kick: { label: "Kick", color: "bg-green-100 text-green-700" },
+  twitch: { label: "Twitch", color: "bg-purple-100 text-purple-700" },
 };
 
 function timeAgo(date: string | Date) {
@@ -429,13 +441,15 @@ export default function Home() {
                           {meta.personCount} {parseInt(meta.personCount) === 1 ? 'osoba' : parseInt(meta.personCount) < 5 ? 'osoby' : 'osób'}
                         </span>
                       )}
-                      {meta.platforms && meta.platforms.length > 0 && (
-                        <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${meta.platformOnly ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'}`}>
-                          <Monitor className="w-3.5 h-3.5" />
-                          {meta.platforms.map(p => PLATFORM_LABELS[p] || p).join(", ")}
-                          {meta.platformOnly && " ⚡"}
-                        </span>
-                      )}
+                      {meta.platforms && meta.platforms.length > 0 && meta.platforms.map(p => {
+                        const platformInfo = PLATFORM_LABELS[p];
+                        return (
+                          <span key={p} className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${platformInfo?.color || 'bg-gray-100 text-gray-700'}`}>
+                            {platformInfo?.label || p}
+                            {meta.platformOnly && " ⚡"}
+                          </span>
+                        );
+                      })}
                     </>
                   );
                 })()}
