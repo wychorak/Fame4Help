@@ -4,10 +4,12 @@ import { storage } from "./storage";
 import { registerSchema, loginSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import session from "express-session";
 import MemoryStore from "memorystore";
 import multer from "multer";
 import { supabaseAdmin } from "./supabase";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
 
 declare module "express-session" {
   interface SessionData {
@@ -115,7 +117,11 @@ export async function registerRoutes(
       const hashed = await bcrypt.hash(password, 10);
       let username = email.split("@")[0] + Math.floor(Math.random() * 1000);
       if (username.length > 20) username = username.substring(0, 20);
-      const user = await storage.createUser({ email, password: hashed, name, username, role });
+      const verifyToken = crypto.randomBytes(32).toString("hex");
+      const user = await storage.createUser({ email, password: hashed, name, username, role, email_verify_token: verifyToken });
+
+      // Send verification email (non-blocking)
+      sendVerificationEmail(email, verifyToken).catch(() => {});
 
       req.session.userId = user.id;
       const { password: _, ...safeUser } = user;
@@ -152,6 +158,81 @@ export async function registerRoutes(
     req.session.destroy(() => {
       res.json({ ok: true });
     });
+  });
+
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email?.trim()) return res.status(400).json({ message: "Email jest wymagany" });
+      const user = await storage.getUserByEmail(email.trim().toLowerCase());
+      // Always return success to prevent email enumeration
+      if (user) {
+        const token = crypto.randomBytes(32).toString("hex");
+        const expires = new Date(Date.now() + 60 * 60 * 1000); // 1h
+        await supabaseAdmin.from("users").update({
+          reset_token: token,
+          reset_token_expires_at: expires.toISOString(),
+        }).eq("id", user.id);
+        await sendPasswordResetEmail(email.trim(), token);
+      }
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const { token, password } = req.body;
+      if (!token || !password) return res.status(400).json({ message: "Token i hasło są wymagane" });
+      if (password.length < 8) return res.status(400).json({ message: "Hasło musi mieć minimum 8 znaków" });
+
+      const { data: user } = await supabaseAdmin
+        .from("users")
+        .select("id, reset_token_expires_at")
+        .eq("reset_token", token)
+        .single();
+
+      if (!user) return res.status(400).json({ message: "Nieprawidłowy lub wygasły link" });
+      if (new Date(user.reset_token_expires_at) < new Date()) {
+        return res.status(400).json({ message: "Link wygasł. Wyślij nowe żądanie resetowania." });
+      }
+
+      const hashed = await bcrypt.hash(password, 10);
+      await supabaseAdmin.from("users").update({
+        password: hashed,
+        reset_token: null,
+        reset_token_expires_at: null,
+      }).eq("id", user.id);
+
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/auth/verify-email", async (req, res) => {
+    try {
+      const { token } = req.query as { token: string };
+      if (!token) return res.status(400).json({ message: "Token jest wymagany" });
+
+      const { data: user } = await supabaseAdmin
+        .from("users")
+        .select("id")
+        .eq("email_verify_token", token)
+        .single();
+
+      if (!user) return res.status(400).json({ message: "Nieprawidłowy link weryfikacyjny" });
+
+      await supabaseAdmin.from("users").update({
+        is_email_verified: true,
+        email_verify_token: null,
+      }).eq("id", user.id);
+
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
   });
 
   app.get("/api/auth/me", async (req, res) => {

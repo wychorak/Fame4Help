@@ -24,6 +24,8 @@ import CampaignDetail from "@/pages/CampaignDetail";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
 import Report from "@/pages/Report";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "@/pages/not-found";
 
 const PROTECTED_ROUTES = ["/create", "/messages", "/settings", "/create-profile", "/support"];
@@ -65,6 +67,8 @@ function Router() {
           <Route path="/report" component={Report} />
           <Route path="/terms" component={Terms} />
           <Route path="/privacy" component={Privacy} />
+          <Route path="/forgot-password" component={ForgotPassword} />
+          <Route path="/reset-password" component={ResetPassword} />
           <Route component={NotFound} />
         </Switch>
       </AuthGuard>

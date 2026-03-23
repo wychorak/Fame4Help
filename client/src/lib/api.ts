@@ -88,4 +88,12 @@ export const api = {
 
   // Account
   deleteAccount: () => fetchAPI("/api/users/me", { method: "DELETE" }),
+
+  // Password reset
+  forgotPassword: (email: string) =>
+    fetchAPI("/api/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPassword: (token: string, password: string) =>
+    fetchAPI("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) }),
+  verifyEmail: (token: string) =>
+    fetchAPI(`/api/auth/verify-email?token=${token}`, { method: "GET" }),
 };

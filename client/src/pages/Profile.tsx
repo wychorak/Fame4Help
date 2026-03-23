@@ -95,6 +95,12 @@ export default function Profile() {
     enabled: isOwnProfile && !!profileUser?.id,
   });
 
+  const { data: myApplications } = useQuery({
+    queryKey: ["myApplications"],
+    queryFn: api.getMyApplications,
+    enabled: isOwnProfile && !isBrand && !!profileUser?.id,
+  });
+
   if (!profileUser) {
     if (!authUser && isOwnProfile) {
       return (
@@ -116,7 +122,7 @@ export default function Profile() {
 
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
-    { key: "campaigns", label: "Ogłoszenia" },
+    { key: "campaigns", label: isBrand ? "Ogłoszenia" : "Zgłoszenia" },
     ...(isOwnProfile ? [{ key: "favorites", label: "Polubione" }] : []),
   ];
 
@@ -347,33 +353,76 @@ export default function Profile() {
               />
             </div>
           ) : activeTab === 'campaigns' ? (
-            userCampaigns && userCampaigns.length > 0 ? (
-              <div className="space-y-3">
-                {userCampaigns.map((camp: any) => (
-                  <div 
-                    key={camp.id} 
-                    onClick={() => setLocation(`/campaign/${camp.id}`)}
-                    className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center"
-                      style={{ backgroundColor: `${getCategoryConfig(camp.categories?.[0])?.hex}18` }}>
-                      {camp.image ? (
-                        <img src={camp.image} alt="" className="w-full h-full object-cover" />
-                      ) : (() => {
-                        const cfg = getCategoryConfig(camp.categories?.[0]);
-                        const Icon = cfg.icon;
-                        return <Icon className="w-7 h-7" style={{ color: cfg.hex }} />;
-                      })()}
+            isBrand ? (
+              userCampaigns && userCampaigns.length > 0 ? (
+                <div className="space-y-3">
+                  {userCampaigns.map((camp: any) => (
+                    <div
+                      key={camp.id}
+                      onClick={() => setLocation(`/campaign/${camp.id}`)}
+                      className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: `${getCategoryConfig(camp.categories?.[0])?.hex}18` }}>
+                        {camp.image ? (
+                          <img src={camp.image} alt="" className="w-full h-full object-cover" />
+                        ) : (() => {
+                          const cfg = getCategoryConfig(camp.categories?.[0]);
+                          const Icon = cfg.icon;
+                          return <Icon className="w-7 h-7" style={{ color: cfg.hex }} />;
+                        })()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>
+                        <p className="text-xs text-gray-500 line-clamp-2 mt-1">{camp.description}</p>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>
-                      <p className="text-xs text-gray-500 line-clamp-2 mt-1">{camp.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak aktywnych ogłoszeń</p></div>
+              )
             ) : (
-              <div className="text-center py-12"><p className="text-gray-400 font-medium">Brak aktywnych ogłoszeń</p></div>
+              myApplications && myApplications.length > 0 ? (
+                <div className="space-y-3">
+                  {myApplications.map((app: any) => {
+                    const statusMap: Record<string, { label: string; color: string }> = {
+                      pending:  { label: "Oczekujące",    color: "bg-amber-100 text-amber-700" },
+                      accepted: { label: "Zaakceptowane", color: "bg-green-100 text-green-700" },
+                      rejected: { label: "Odrzucone",     color: "bg-red-100 text-red-700" },
+                    };
+                    const st = statusMap[app.status] || statusMap.pending;
+                    const cfg = getCategoryConfig(app.campaign?.categories?.[0]);
+                    const Icon = cfg.icon;
+                    return (
+                      <div
+                        key={app.id}
+                        onClick={() => setLocation(`/campaign/${app.campaignId}`)}
+                        className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="w-14 h-14 rounded-xl flex-shrink-0 flex items-center justify-center"
+                          style={{ backgroundColor: `${cfg.hex}18` }}>
+                          {app.campaign?.image
+                            ? <img src={app.campaign.image} alt="" className="w-full h-full object-cover rounded-xl" />
+                            : <Icon className="w-6 h-6" style={{ color: cfg.hex }} />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-gray-900 truncate text-sm">{app.campaign?.title || "Ogłoszenie"}</h4>
+                          <p className="text-xs text-gray-400 mt-0.5">{app.campaign?.brand?.name || ""}</p>
+                          <span className={`inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${st.color}`}>
+                            {st.label}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-gray-400 font-medium">Brak zgłoszeń</p>
+                  <p className="text-xs text-gray-300 mt-1">Aplikuj na ogłoszenia, aby je tutaj zobaczyć</p>
+                </div>
+              )
             )
           ) : (
             favoritedCampaigns && favoritedCampaigns.length > 0 ? (

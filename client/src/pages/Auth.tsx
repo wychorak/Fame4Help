@@ -150,7 +150,19 @@ export default function Auth() {
             </label>
           </div>
 
-          <Button 
+          {isLogin && (
+            <div className="flex justify-end px-1 -mt-1">
+              <button
+                type="button"
+                onClick={() => setLocation("/forgot-password")}
+                className="text-xs font-semibold text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                Zapomniałem hasła
+              </button>
+            </div>
+          )}
+
+          <Button
             type="submit" disabled={isLoading}
             className={`w-full h-14 rounded-xl text-base font-semibold mt-6 ${bgRoleColor} text-white hover:opacity-90 shadow-md transition-all`}
           >

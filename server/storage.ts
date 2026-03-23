@@ -74,7 +74,9 @@ export class SupabaseStorage implements IStorage {
   }
 
   async getCampaigns(filters?: { category?: string; compensationType?: string }) {
-    let q = supabase.from("campaigns").select("*").order("created_at", { ascending: false });
+    const now = new Date().toISOString();
+    let q = supabase.from("campaigns").select("*").order("created_at", { ascending: false })
+      .or(`expires_at.is.null,expires_at.gt.${now}`);
     if (filters?.compensationType) q = q.eq("compensation_type", filters.compensationType);
     const { data: campaigns } = await q;
     if (!campaigns) return [];
@@ -117,12 +119,15 @@ export class SupabaseStorage implements IStorage {
   }
 
   async getApplicationsByInfluencer(influencerId: string) {
-    const { data: apps } = await supabase.from("applications").select("*").eq("influencer_id", influencerId);
+    const { data: apps } = await supabase.from("applications").select("*").eq("influencer_id", influencerId).order("created_at", { ascending: false });
     if (!apps) return [];
     const result = [];
     for (const app of apps) {
       const { data: campaign } = await supabase.from("campaigns").select("*").eq("id", app.campaign_id).single();
-      if (campaign) result.push({ ...app, campaign });
+      if (campaign) {
+        const { data: brand } = await supabase.from("users").select("id,name,avatar").eq("id", campaign.brand_id).single();
+        result.push({ ...app, campaign: { ...campaign, brand } });
+      }
     }
     return result;
   }
