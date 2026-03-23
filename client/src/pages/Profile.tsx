@@ -355,12 +355,15 @@ export default function Profile() {
                     onClick={() => setLocation(`/campaign/${camp.id}`)}
                     className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
                   >
-                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center"
+                      style={{ backgroundColor: `${getCategoryConfig(camp.categories?.[0])?.hex}18` }}>
                       {camp.image ? (
                         <img src={camp.image} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-primary font-bold">F4H</div>
-                      )}
+                      ) : (() => {
+                        const cfg = getCategoryConfig(camp.categories?.[0]);
+                        const Icon = cfg.icon;
+                        return <Icon className="w-7 h-7" style={{ color: cfg.hex }} />;
+                      })()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>
@@ -382,12 +385,15 @@ export default function Profile() {
                     className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
                     data-testid={`fav-campaign-${camp.id}`}
                   >
-                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-red-50 flex-shrink-0 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center"
+                      style={{ backgroundColor: `${getCategoryConfig(camp.categories?.[0])?.hex}18` }}>
                       {camp.image ? (
                         <img src={camp.image} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <Heart className="w-6 h-6 text-red-400" />
-                      )}
+                      ) : (() => {
+                        const cfg = getCategoryConfig(camp.categories?.[0]);
+                        const Icon = cfg.icon;
+                        return <Icon className="w-7 h-7" style={{ color: cfg.hex }} />;
+                      })()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-gray-900 truncate">{camp.title}</h4>

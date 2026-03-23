@@ -1,11 +1,11 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
 import { storage } from "./storage";
 import { registerSchema, loginSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
+import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
-import pg from "pg";
+import MemoryStore from "memorystore";
 import multer from "multer";
 import { supabaseAdmin } from "./supabase";
 
@@ -25,6 +25,7 @@ function enrichCampaign(c: any) {
   const cleanReqs: string[] = [];
   for (const r of reqs) {
     if (typeof r === 'string' && r.startsWith('__')) {
+      // legacy hack — parsuj stare wpisy z requirements dla wstecznej kompatybilności
       const [key, ...rest] = r.substring(2).split(':');
       extras[key] = rest.join(':');
     } else {
@@ -34,8 +35,9 @@ function enrichCampaign(c: any) {
   return {
     ...c,
     requirements: cleanReqs,
-    duration_days: extras.durationDays ? parseInt(extras.durationDays) : null,
-    expires_at: extras.expiresAt || null,
+    // preferuj prawdziwe kolumny DB, fallback na stary hack z requirements
+    duration_days: c.duration_days ?? (extras.durationDays ? parseInt(extras.durationDays) : null),
+    expires_at: c.expires_at ?? extras.expiresAt ?? null,
     min_followers: c.compensation_description || null,
     campaign_meta: extras,
   };
@@ -62,42 +64,42 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  const PgStore = connectPgSimple(session);
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  const MemStore = MemoryStore(session);
 
   app.use(
     session({
-      store: new PgStore({ pool, createTableIfMissing: true }),
-      secret: process.env.SESSION_SECRET || "fame4help-secret-key-change-in-prod",
-      resave: true,
+      store: new MemStore({ checkPeriod: 86400000 }), // czyści wygasłe sesje co 24h
+      secret: process.env.SESSION_SECRET || "dev-secret-only",
+      resave: false,
       saveUninitialized: false,
       rolling: true,
-      cookie: { 
+      cookie: {
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-        httpOnly: true, 
+        httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax"
       },
     })
   );
 
-  // Create blocks table in local PG
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS blocks (
-        id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-        blocker_id TEXT NOT NULL,
-        blocked_id TEXT NOT NULL,
-        created_at TIMESTAMPTZ DEFAULT now(),
-        UNIQUE(blocker_id, blocked_id)
-      )
-    `);
-  } catch (err: any) {
-    console.log("blocks table setup:", err.message);
-  }
-
   // ============ AUTH ============
-  app.post("/api/auth/register", async (req, res) => {
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Zbyt wiele prób logowania. Spróbuj ponownie za 15 minut." },
+  });
+
+  const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Zbyt wiele prób rejestracji. Spróbuj ponownie za godzinę." },
+  });
+
+  app.post("/api/auth/register", registerLimiter, async (req, res) => {
     try {
       const parsed = registerSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
@@ -123,7 +125,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/auth/login", async (req, res) => {
+  app.post("/api/auth/login", loginLimiter, async (req, res) => {
     try {
       const parsed = loginSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
@@ -170,7 +172,9 @@ export async function registerRoutes(
 
   app.patch("/api/users/me", requireAuth, async (req, res) => {
     try {
-      const body = req.body;
+      const parsed = updateProfileSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      const body = parsed.data;
       const updateData: any = {};
       if (body.username !== undefined) updateData.username = body.username;
       if (body.name !== undefined) updateData.name = body.name;
@@ -188,6 +192,24 @@ export async function registerRoutes(
       if (!user) return res.status(404).json({ message: "User not found" });
       const { password: _, ...safeUser } = user;
       res.json(convertKeys(safeUser));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/users/me", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      // Usuń wszystkie dane użytkownika z Supabase
+      await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
+      await supabaseAdmin.from("applications").delete().eq("influencer_id", userId);
+      await supabaseAdmin.from("campaigns").delete().eq("brand_id", userId);
+      await supabaseAdmin.from("favorites").delete().eq("user_id", userId);
+      await supabaseAdmin.from("message_requests").delete().or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
+      await supabaseAdmin.from("blocks").delete().or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
+      await supabaseAdmin.from("users").delete().eq("id", userId);
+      req.session.destroy(() => {});
+      res.json({ message: "Konto zostało usunięte" });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -232,18 +254,15 @@ export async function registerRoutes(
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers, durationDays } = req.body;
+      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers, durationDays, isPremium, premiumColor } = req.body;
       if (!title || !description || !compensationType) {
         return res.status(400).json({ message: "Title, description and compensation type are required" });
       }
       const days = durationDays ? parseInt(durationDays) : null;
-      let expiresAt = null;
-      if (days && days > 0 && days <= 30) {
-        expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-      }
+      const expiresAt = (days && days > 0 && days <= 30)
+        ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
+        : null;
       const reqs = Array.isArray(requirements) ? [...requirements] : [];
-      if (days) reqs.push(`__durationDays:${days}`);
-      if (expiresAt) reqs.push(`__expiresAt:${expiresAt}`);
       const campaign = await storage.createCampaign({
         brand_id: req.session.userId,
         title,
@@ -254,8 +273,48 @@ export async function registerRoutes(
         compensation_value: compensationValue || null,
         compensation_description: minFollowers || null,
         image: image || null,
+        duration_days: days || null,
+        expires_at: expiresAt || null,
+        is_premium: isPremium || false,
+        premium_color: isPremium && premiumColor ? premiumColor : null,
       });
       res.status(201).json(convertKeys(campaign));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/campaigns/:id", requireAuth, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.id);
+      if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+      if (campaign.brand_id !== req.session.userId) {
+        return res.status(403).json({ message: "Nie masz uprawnień do edycji tego ogłoszenia" });
+      }
+
+      const { title, description, categories, requirements, compensationType, compensationValue, minFollowers, durationDays, isPremium, premiumColor } = req.body;
+
+      const days = durationDays ? parseInt(durationDays) : null;
+      const expiresAt = (days && days > 0 && days <= 30)
+        ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
+        : null;
+      const reqs = Array.isArray(requirements) ? [...requirements] : [];
+
+      const updated = await storage.updateCampaign(req.params.id, {
+        title,
+        description,
+        categories: categories || [],
+        requirements: reqs,
+        compensation_type: compensationType,
+        compensation_value: compensationValue || null,
+        compensation_description: minFollowers || null,
+        image: campaign.image,
+        duration_days: days || null,
+        expires_at: expiresAt || null,
+        is_premium: isPremium || false,
+        premium_color: isPremium && premiumColor ? premiumColor : null,
+      });
+      res.json(convertKeys(updated));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -270,15 +329,31 @@ export async function registerRoutes(
       const campaign = await storage.getCampaign(campaignId);
       if (!campaign) return res.status(404).json({ message: "Campaign not found" });
 
-      const campaignMinFollowers = campaign.compensation_description;
-      if (campaignMinFollowers) {
-        const { getFollowersRangeIndex } = await import("../shared/schema");
-        const user = await storage.getUser(req.session.userId!);
-        const userRange = user?.social_links?.followersRange || null;
-        const userIdx = getFollowersRangeIndex(userRange);
-        const minIdx = getFollowersRangeIndex(campaignMinFollowers);
-        if (userIdx < minIdx) {
-          return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaignMinFollowers}. Twój zakres: ${userRange || "nie ustawiony"}.` });
+      // Nie można aplikować do własnego ogłoszenia
+      if (campaign.brand_id === req.session.userId) {
+        return res.status(400).json({ message: "Nie możesz aplikować do własnego ogłoszenia" });
+      }
+
+      const existingApps = await storage.getApplicationsByInfluencer(req.session.userId!);
+      const alreadyApplied = existingApps.some((a: any) => a.campaign_id === campaignId);
+      if (alreadyApplied) {
+        return res.status(409).json({ message: "Już aplikowałeś do tej kampanii" });
+      }
+
+      // Sprawdzenie followersów tylko dla twórców (nie dla marek)
+      const currentUser = await storage.getUser(req.session.userId!);
+      const isBrandApplicant = currentUser?.role === "brand";
+
+      if (!isBrandApplicant) {
+        const campaignMinFollowers = campaign.compensation_description;
+        if (campaignMinFollowers) {
+          const { getFollowersRangeIndex } = await import("../shared/schema");
+          const userRange = currentUser?.social_links?.followersRange || null;
+          const userIdx = getFollowersRangeIndex(userRange);
+          const minIdx = getFollowersRangeIndex(campaignMinFollowers);
+          if (userIdx < minIdx) {
+            return res.status(403).json({ message: `Wymagana minimalna ilość followersów: ${campaignMinFollowers}. Twój zakres: ${userRange || "nie ustawiony"}.` });
+          }
         }
       }
 
@@ -321,11 +396,19 @@ export async function registerRoutes(
     try {
       const { status } = req.body;
       if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
-      
+
+      const existingApp = await storage.getApplication(req.params.id);
+      if (!existingApp) return res.status(404).json({ message: "Application not found" });
+
+      const campaign = await storage.getCampaign(existingApp.campaign_id);
+      if (!campaign || campaign.brand_id !== req.session.userId) {
+        return res.status(403).json({ message: "Brak uprawnień do zmiany statusu tej aplikacji" });
+      }
+
       const app = await storage.updateApplicationStatus(req.params.id, status);
       if (!app) return res.status(404).json({ message: "Application not found" });
 
-      const campaign = await storage.getCampaign(app.campaign_id);
+      // campaign already fetched above, reuse it
       if (campaign) {
         const title = campaign.title;
         const text = status === "accepted" 
@@ -346,14 +429,133 @@ export async function registerRoutes(
     }
   });
 
+  // ============ MESSAGE REQUESTS ============
+  app.post("/api/message-requests", requireAuth, async (req, res) => {
+    try {
+      const { receiverId, message } = req.body;
+      if (!receiverId || !message?.trim()) {
+        return res.status(400).json({ message: "receiverId i message są wymagane" });
+      }
+      if (receiverId === req.session.userId) {
+        return res.status(400).json({ message: "Nie możesz wysłać prośby do siebie" });
+      }
+
+      // Check blocks
+      const { data: blockRows } = await supabaseAdmin.from("blocks")
+        .select("id")
+        .or(`and(blocker_id.eq.${req.session.userId!},blocked_id.eq.${receiverId}),and(blocker_id.eq.${receiverId},blocked_id.eq.${req.session.userId!})`)
+        .limit(1);
+      if ((blockRows || []).length > 0) {
+        return res.status(403).json({ message: "Nie możesz wysłać prośby do tego użytkownika." });
+      }
+
+      // Check if already have accepted collaboration (no request needed)
+      const acceptedApp = await storage.getAcceptedApplicationBetween(req.session.userId!, receiverId);
+      if (acceptedApp) {
+        return res.status(400).json({ message: "Masz już zaakceptowaną współpracę — możesz pisać bezpośrednio." });
+      }
+
+      // Check if request already exists in either direction
+      const existing = await storage.getMessageRequestBetweenAny(req.session.userId!, receiverId);
+      if (existing) {
+        if (existing.status === "pending") {
+          return res.status(409).json({ message: "Prośba o wiadomość już istnieje." });
+        }
+        if (existing.status === "accepted") {
+          return res.status(400).json({ message: "Prośba została już zaakceptowana — możesz pisać." });
+        }
+        if (existing.status === "declined") {
+          return res.status(403).json({ message: "Prośba o wiadomość została wcześniej odrzucona." });
+        }
+      }
+
+      const request = await storage.createMessageRequest({
+        senderId: req.session.userId!,
+        receiverId,
+        message: message.trim(),
+      });
+      res.status(201).json(convertKeys(request));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/message-requests/pending", requireAuth, async (req, res) => {
+    try {
+      const requests = await storage.getPendingRequestsForUser(req.session.userId!);
+      // Enrich with sender info
+      const enriched = [];
+      for (const r of requests) {
+        const sender = await storage.getUser(r.sender_id);
+        if (sender) {
+          const { password: _, ...safeSender } = sender;
+          enriched.push({ ...r, sender: safeSender });
+        }
+      }
+      res.json(convertKeys(enriched));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/message-requests/count", requireAuth, async (req, res) => {
+    try {
+      const requests = await storage.getPendingRequestsForUser(req.session.userId!);
+      res.json({ count: requests.length });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/message-requests/status/:userId", requireAuth, async (req, res) => {
+    try {
+      const request = await storage.getMessageRequestBetweenAny(req.session.userId!, req.params.userId);
+      res.json(request ? convertKeys(request) : null);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/message-requests/:id", requireAuth, async (req, res) => {
+    try {
+      const { status } = req.body;
+      if (!["accepted", "declined"].includes(status)) {
+        return res.status(400).json({ message: "Status musi być 'accepted' lub 'declined'" });
+      }
+
+      const request = await storage.getMessageRequest(req.params.id);
+      if (!request) return res.status(404).json({ message: "Prośba nie znaleziona" });
+      if (request.receiver_id !== req.session.userId) {
+        return res.status(403).json({ message: "Tylko odbiorca może odpowiedzieć na prośbę" });
+      }
+      if (request.status !== "pending") {
+        return res.status(400).json({ message: "Na tę prośbę już odpowiedziano" });
+      }
+
+      const updated = await storage.respondToMessageRequest(req.params.id, status);
+
+      // If accepted, create initial message from the request
+      if (status === "accepted") {
+        await storage.createMessage({
+          senderId: request.sender_id,
+          receiverId: request.receiver_id,
+          text: request.message,
+        });
+      }
+
+      res.json(convertKeys(updated));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   // ============ MESSAGES ============
   app.get("/api/messages/conversations", requireAuth, async (req, res) => {
     const convos = await storage.getConversations(req.session.userId!);
-    const { rows: blockRows } = await pool.query(
-      "SELECT blocker_id, blocked_id FROM blocks WHERE blocker_id = $1 OR blocked_id = $1",
-      [req.session.userId!]
-    );
-    const blockedIds = new Set(blockRows.map((r: any) => r.blocker_id === req.session.userId! ? r.blocked_id : r.blocker_id));
+    const { data: blockRows } = await supabaseAdmin.from("blocks")
+      .select("blocker_id, blocked_id")
+      .or(`blocker_id.eq.${req.session.userId!},blocked_id.eq.${req.session.userId!}`);
+    const blockedIds = new Set((blockRows || []).map((r: any) => r.blocker_id === req.session.userId! ? r.blocked_id : r.blocker_id));
     const filtered = convos.filter((c: any) => !blockedIds.has(c.user.id));
     res.json(convertKeys(filtered.map((c: any) => {
       const { password: _, ...user } = c.user;
@@ -380,17 +582,19 @@ export async function registerRoutes(
 
       const receiverId = parsed.data.receiverId;
 
-      const { rows: blockRows } = await pool.query(
-        "SELECT id FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1",
-        [req.session.userId!, receiverId]
-      );
-      if (blockRows.length > 0) {
+      const { data: blockRows } = await supabaseAdmin.from("blocks")
+        .select("id")
+        .or(`and(blocker_id.eq.${req.session.userId!},blocked_id.eq.${receiverId}),and(blocker_id.eq.${receiverId},blocked_id.eq.${req.session.userId!})`)
+        .limit(1);
+      if ((blockRows || []).length > 0) {
         return res.status(403).json({ message: "Nie możesz wysłać wiadomości do tego użytkownika." });
       }
 
       const acceptedApp = await storage.getAcceptedApplicationBetween(req.session.userId!, receiverId);
-      if (!acceptedApp) {
-        return res.status(403).json({ message: "Możesz pisać tylko z osobami, z którymi masz zaakceptowaną współpracę." });
+      const acceptedRequest = await storage.getMessageRequestBetweenAny(req.session.userId!, receiverId);
+      const hasAcceptedRequest = acceptedRequest && acceptedRequest.status === "accepted";
+      if (!acceptedApp && !hasAcceptedRequest) {
+        return res.status(403).json({ message: "Najpierw wyślij prośbę o wiadomość lub uzyskaj zaakceptowaną współpracę." });
       }
 
       const msg = await storage.createMessage({
@@ -411,9 +615,9 @@ export async function registerRoutes(
       const blockedId = req.params.userId;
       if (blockerId === blockedId) return res.status(400).json({ message: "Nie możesz zablokować siebie" });
 
-      await pool.query(
-        "INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-        [blockerId, blockedId]
+      await supabaseAdmin.from("blocks").upsert(
+        { blocker_id: blockerId, blocked_id: blockedId },
+        { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true }
       );
       await storage.blockUser(blockerId, blockedId);
       res.json({ blocked: true });
@@ -425,11 +629,11 @@ export async function registerRoutes(
   app.get("/api/blocks/check/:userId", requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     const otherId = req.params.userId;
-    const { rows } = await pool.query(
-      "SELECT id FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1",
-      [userId, otherId]
-    );
-    res.json({ blocked: rows.length > 0 });
+    const { data: rows } = await supabaseAdmin.from("blocks")
+      .select("id")
+      .or(`and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`)
+      .limit(1);
+    res.json({ blocked: (rows || []).length > 0 });
   });
 
   // ============ FAVORITES ============

@@ -48,6 +48,7 @@ export const api = {
   },
   getCampaign: (id: string) => fetchAPI(`/api/campaigns/${id}`),
   createCampaign: (data: any) => fetchAPI("/api/campaigns", { method: "POST", body: JSON.stringify(data) }),
+  updateCampaign: (id: string, data: any) => fetchAPI(`/api/campaigns/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
 
   // Applications
   apply: (data: { campaignId: string; message?: string }) => fetchAPI("/api/applications", { method: "POST", body: JSON.stringify(data) }),
@@ -63,6 +64,15 @@ export const api = {
   sendMessage: (data: { receiverId: string; text: string }) =>
     fetchAPI("/api/messages", { method: "POST", body: JSON.stringify(data) }),
 
+  // Message Requests
+  sendMessageRequest: (data: { receiverId: string; message: string }) =>
+    fetchAPI("/api/message-requests", { method: "POST", body: JSON.stringify(data) }),
+  getPendingRequests: () => fetchAPI("/api/message-requests/pending"),
+  getPendingRequestsCount: () => fetchAPI("/api/message-requests/count"),
+  getMessageRequestStatus: (userId: string) => fetchAPI(`/api/message-requests/status/${userId}`),
+  respondToRequest: (id: string, status: "accepted" | "declined") =>
+    fetchAPI(`/api/message-requests/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+
   // Favorites
   toggleFavorite: (campaignId: string) =>
     fetchAPI("/api/favorites/toggle", { method: "POST", body: JSON.stringify({ campaignId }) }),
@@ -75,4 +85,7 @@ export const api = {
   blockUser: (userId: string) =>
     fetchAPI(`/api/blocks/${userId}`, { method: "POST" }),
   checkBlocked: (userId: string) => fetchAPI(`/api/blocks/check/${userId}`),
+
+  // Account
+  deleteAccount: () => fetchAPI("/api/users/me", { method: "DELETE" }),
 };

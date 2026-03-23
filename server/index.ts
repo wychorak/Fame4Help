@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
@@ -24,7 +25,8 @@ app.use(
 app.use(express.urlencoded({ extended: false }));
 
 app.use((_req, res, next) => {
-  res.set("Access-Control-Allow-Origin", "*");
+  const allowedOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5001";
+  res.set("Access-Control-Allow-Origin", allowedOrigin);
   res.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.set("Access-Control-Allow-Credentials", "true");
@@ -114,7 +116,6 @@ app.use((req, res, next) => {
     {
       port,
       host: "0.0.0.0",
-      reusePort: true,
     },
     () => {
       log(`serving on port ${port}`);

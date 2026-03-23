@@ -1,35 +1,113 @@
 import { useLocation } from "wouter";
-import { ChevronLeft, Bell, Lock, User, Palette, HelpCircle, LogOut, ChevronRight, Moon, Shield, FileText } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { ChevronLeft, Bell, User, HelpCircle, LogOut, ChevronRight, Shield, FileText, MessageSquare, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Settings() {
   const [, setLocation] = useLocation();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [notifications, setNotifications] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: api.deleteAccount,
+    onSuccess: () => {
+      queryClient.clear();
+      setLocation("/role");
+      toast({ title: "Konto usunięte", description: "Twoje konto zostało trwale usunięte." });
+    },
+    onError: (err: any) => toast({ title: "Błąd", description: err.message, variant: "destructive" }),
+  });
 
   const settingsGroups = [
     {
       title: "KONTO",
       items: [
-        { icon: User, label: "Edytuj profil", href: "/create-profile", type: "link" as const, color: "bg-blue-100 text-blue-600" },
-        { icon: Lock, label: "Prywatność i bezpieczeństwo", type: "link" as const, color: "bg-green-100 text-green-600" },
+        {
+          icon: User,
+          label: "Edytuj profil",
+          description: "Zmień zdjęcie, bio i dane",
+          href: "/create-profile",
+          type: "link" as const,
+          color: "bg-blue-100 text-blue-600"
+        },
       ]
     },
     {
       title: "PREFERENCJE",
       items: [
-        { icon: Bell, label: "Powiadomienia push", type: "toggle" as const, color: "bg-purple-100 text-purple-600", state: true },
+        {
+          icon: Bell,
+          label: "Powiadomienia",
+          description: notifications ? "Włączone" : "Wyłączone",
+          type: "toggle" as const,
+          color: "bg-purple-100 text-purple-600",
+          value: notifications,
+          onToggle: () => setNotifications(v => !v),
+        },
       ]
     },
     {
       title: "POMOC & INFORMACJE",
       items: [
-        { icon: HelpCircle, label: "Centrum pomocy", href: "/report?type=help", type: "link" as const, color: "bg-orange-100 text-orange-600" },
-        { icon: Shield, label: "Zgłoś użytkownika", href: "/report?type=user", type: "link" as const, color: "bg-red-100 text-red-600" },
-        { icon: FileText, label: "Regulamin", href: "/terms", type: "link" as const, color: "bg-gray-100 text-gray-600" },
-        { icon: Shield, label: "Polityka Prywatności", href: "/privacy", type: "link" as const, color: "bg-blue-50 text-blue-500" },
+        {
+          icon: HelpCircle,
+          label: "Centrum pomocy",
+          description: "Napisz do nas",
+          href: "/support",
+          type: "link" as const,
+          color: "bg-orange-100 text-orange-600"
+        },
+        {
+          icon: Shield,
+          label: "Zgłoś użytkownika",
+          description: "Zgłoś naruszenie regulaminu",
+          href: "/report?type=user",
+          type: "link" as const,
+          color: "bg-red-100 text-red-600"
+        },
+        {
+          icon: MessageSquare,
+          label: "Prośby o wiadomość",
+          description: "Zarządzaj prośbami",
+          href: "/messages",
+          type: "link" as const,
+          color: "bg-green-100 text-green-600"
+        },
       ]
-    }
+    },
+    {
+      title: "PRAWNE",
+      items: [
+        {
+          icon: FileText,
+          label: "Regulamin",
+          href: "/terms",
+          type: "link" as const,
+          color: "bg-gray-100 text-gray-600"
+        },
+        {
+          icon: Shield,
+          label: "Polityka Prywatności",
+          href: "/privacy",
+          type: "link" as const,
+          color: "bg-blue-50 text-blue-500"
+        },
+        {
+          icon: Star,
+          label: "Wersja aplikacji",
+          description: "1.0.0 (Build 42)",
+          type: "info" as const,
+          color: "bg-yellow-50 text-yellow-600"
+        },
+      ]
+    },
   ];
 
   return (
@@ -42,21 +120,61 @@ export default function Settings() {
         <div className="w-10" />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6 pb-12">
+      {/* User info card */}
+      {user && (
+        <div className="mx-4 mt-5 mb-2 bg-white rounded-[20px] p-4 border border-gray-100 shadow-sm flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg flex-shrink-0 overflow-hidden">
+            {user.avatar
+              ? <img src={user.avatar} alt="" className="w-full h-full object-cover" />
+              : user.name[0]
+            }
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-gray-900 truncate">{user.name}</p>
+            <p className="text-xs text-gray-400 font-medium">@{user.username} · {user.role === "brand" ? "Marka" : "Twórca"}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto px-4 py-4 pb-12">
         {settingsGroups.map((group, i) => (
-          <div key={i} className="mb-8">
+          <div key={i} className="mb-6">
             <h3 className="text-xs font-bold text-gray-400 mb-3 px-2 tracking-wider">{group.title}</h3>
             <div className="bg-white rounded-[24px] shadow-ios overflow-hidden border border-gray-100/50">
               {group.items.map((item, j) => (
                 <div key={j} className="relative">
-                  <div onClick={() => 'href' in item && item.href && setLocation(item.href)} className="flex items-center justify-between p-4 bg-white hover:bg-gray-50/50 transition-colors cursor-pointer">
+                  <div
+                    onClick={() => {
+                      if ('href' in item && item.href) setLocation(item.href);
+                      if ('onToggle' in item && item.onToggle) item.onToggle();
+                    }}
+                    className="flex items-center justify-between p-4 bg-white hover:bg-gray-50/50 transition-colors cursor-pointer"
+                  >
                     <div className="flex items-center gap-3">
                       <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.color}`}>
                         <item.icon className="w-5 h-5" />
                       </div>
-                      <span className="font-semibold text-gray-800 text-[15px]">{item.label}</span>
+                      <div>
+                        <span className="font-semibold text-gray-800 text-[15px] block">{item.label}</span>
+                        {'description' in item && item.description && (
+                          <span className="text-xs text-gray-400">{item.description}</span>
+                        )}
+                      </div>
                     </div>
-                    {item.type === "toggle" ? <Switch defaultChecked={'state' in item ? item.state : false} /> : <ChevronRight className="w-5 h-5 text-gray-300" />}
+                    {item.type === "toggle" ? (
+                      <div
+                        onClick={(e) => { e.stopPropagation(); ('onToggle' in item && item.onToggle) && item.onToggle(); }}
+                        className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 ${('value' in item && item.value) ? 'bg-primary' : 'bg-gray-200'}`}
+                      >
+                        <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${('value' in item && item.value) ? 'translate-x-6' : 'translate-x-0'}`} />
+                      </div>
+                    ) : item.type === "info" ? (
+                      <span className="text-xs text-gray-400 font-medium">
+                        {'description' in item ? item.description : ''}
+                      </span>
+                    ) : (
+                      <ChevronRight className="w-5 h-5 text-gray-300" />
+                    )}
                   </div>
                   {j < group.items.length - 1 && <div className="absolute bottom-0 right-0 left-[60px] h-[1px] bg-gray-100/80" />}
                 </div>
@@ -65,13 +183,62 @@ export default function Settings() {
           </div>
         ))}
 
-        <button onClick={() => logout.mutate()} className="w-full mt-4 p-4 bg-white rounded-[24px] shadow-ios border border-red-100 flex items-center justify-center gap-2 hover:bg-red-50/50 transition-colors group">
+        <button
+          onClick={() => logout.mutate()}
+          className="w-full mt-2 p-4 bg-white rounded-[24px] shadow-ios border border-red-100 flex items-center justify-center gap-2 hover:bg-red-50/50 transition-colors"
+        >
           <LogOut className="w-5 h-5 text-red-500" />
           <span className="font-bold text-red-500">Wyloguj się</span>
         </button>
-        
-        <p className="text-center text-xs text-gray-400 font-medium mt-6">Wersja 1.0.0 (Build 42)</p>
+
+        <button
+          onClick={() => setShowDeleteConfirm(true)}
+          className="w-full mt-3 p-3 flex items-center justify-center"
+        >
+          <span className="text-xs text-gray-400 underline">Usuń konto</span>
+        </button>
       </div>
+
+      {/* Delete account confirm */}
+      <AnimatePresence>
+        {showDeleteConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] flex items-end justify-center px-4 pb-8"
+            onClick={() => setShowDeleteConfirm(false)}
+          >
+            <motion.div
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl"
+            >
+              <h3 className="text-lg font-bold text-gray-900 text-center mb-2">Usunąć konto?</h3>
+              <p className="text-sm text-gray-500 text-center mb-6 leading-relaxed">
+                Ta operacja jest nieodwracalna. Wszystkie Twoje dane, ogłoszenia i wiadomości zostaną trwale usunięte.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm"
+                >
+                  Anuluj
+                </button>
+                <button
+                  onClick={() => deleteAccountMutation.mutate()}
+                  disabled={deleteAccountMutation.isPending}
+                  className="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold text-sm disabled:opacity-50"
+                >
+                  {deleteAccountMutation.isPending ? "Usuwanie..." : "Usuń konto"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

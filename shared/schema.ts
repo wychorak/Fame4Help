@@ -34,6 +34,8 @@ export const campaigns = pgTable("campaigns", {
   image: text("image"),
   durationDays: integer("duration_days"),
   expiresAt: timestamp("expires_at"),
+  isPremium: boolean("is_premium").default(false),
+  premiumColor: text("premium_color"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -80,6 +82,17 @@ export const favorites = pgTable("favorites", {
   campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
 });
 
+export const messageRequests = pgTable("message_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").notNull().references(() => users.id),
+  receiverId: varchar("receiver_id").notNull().references(() => users.id),
+  message: text("message").notNull(),
+  campaignId: varchar("campaign_id").references(() => campaigns.id),
+  status: text("status").notNull().default("pending"), // 'pending' | 'accepted' | 'declined'
+  createdAt: timestamp("created_at").defaultNow(),
+  respondedAt: timestamp("responded_at"),
+});
+
 export const blocks = pgTable("blocks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   blockerId: varchar("blocker_id").notNull().references(() => users.id),
@@ -115,3 +128,4 @@ export type Campaign = typeof campaigns.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type Favorite = typeof favorites.$inferSelect;
+export type MessageRequest = typeof messageRequests.$inferSelect;

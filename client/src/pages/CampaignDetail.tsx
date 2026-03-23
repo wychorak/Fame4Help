@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, MessageSquare, ShieldAlert } from "lucide-react";
+import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, MessageSquare, ShieldAlert, Pencil, Crown, Heart } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -83,23 +83,80 @@ export default function CampaignDetail() {
 
   const categoryConfig = campaign.categories?.[0] ? getCategoryConfig(campaign.categories[0]) : null;
 
+  const isPremium = campaign.isPremium;
+  const premColor = campaign.premiumColor || "#F59E0B";
+
   return (
-    <div className="flex flex-col h-full w-full bg-white">
-      <div className="pt-4 pb-3 px-5 flex items-center gap-3 border-b border-gray-100/50">
-        <button onClick={() => setLocation("/home")} className="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center" data-testid="back-btn">
-          <ChevronLeft className="w-5 h-5 text-gray-700" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-gray-900 truncate">{campaign.title}</h1>
-          <p className="text-xs text-gray-400">{campaign.createdAt ? timeAgo(campaign.createdAt) : ""}</p>
+    <div className="flex flex-col h-full w-full bg-[#F8F9FA]">
+      {/* Hero header */}
+      <div
+        className="relative pt-4 pb-6 px-5 overflow-hidden"
+        style={{
+          background: isPremium
+            ? `linear-gradient(160deg, #1a1a1a 50%, ${premColor}30 100%)`
+            : categoryConfig
+              ? `linear-gradient(160deg, white 40%, ${categoryConfig.hex}20 100%)`
+              : "white",
+        }}
+      >
+        {/* Top bar */}
+        <div className="flex items-center gap-3 mb-5">
+          <button onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/home")} className={`w-10 h-10 rounded-full flex items-center justify-center ${isPremium ? 'bg-white/10' : 'bg-black/5'}`} data-testid="back-btn">
+            <ChevronLeft className={`w-5 h-5 ${isPremium ? 'text-white' : 'text-gray-700'}`} />
+          </button>
+          <div className="flex-1" />
+          {isOwner && (
+            <button
+              onClick={() => setLocation(`/edit/${params.id}`)}
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isPremium ? 'bg-white/10 hover:bg-white/20' : 'bg-primary/10 hover:bg-primary/20'}`}
+              data-testid="edit-campaign-btn"
+            >
+              <Pencil className={`w-4 h-4 ${isPremium ? 'text-white' : 'text-primary'}`} />
+            </button>
+          )}
         </div>
-        <span className={`text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${campaign.brand?.role === 'brand' ? 'bg-purple-100 text-purple-700' : 'bg-green-100 text-green-700'}`}>
-          {campaign.brand?.role === 'brand' ? 'Marka' : 'Twórca'}
-        </span>
+
+        {/* Premium badge */}
+        {isPremium && (
+          <div className="mb-3">
+            <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-3 py-1 rounded-full inline-flex items-center gap-1 shadow-sm">
+              <Crown className="w-3 h-3" /> PREMIUM
+            </span>
+          </div>
+        )}
+
+        {/* Title */}
+        <h1 className={`text-2xl font-bold leading-tight mb-2 ${isPremium ? 'text-white' : 'text-gray-900'}`}>
+          {campaign.title}
+        </h1>
+
+        {/* Author row */}
+        <button
+          onClick={() => setLocation(`/profile/${campaign.brandId}`)}
+          className="flex items-center gap-2.5 mt-3"
+          data-testid="btn-view-author"
+        >
+          <div className={`w-9 h-9 rounded-full flex items-center justify-center overflow-hidden shrink-0 ${
+            isPremium ? 'bg-gradient-to-br from-amber-400 to-orange-500 ring-2 ring-amber-400/30' : 'bg-primary/10'
+          }`}>
+            {campaign.brand?.avatar ? (
+              <img src={campaign.brand.avatar} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <span className={`text-sm font-bold ${isPremium ? 'text-white' : 'text-primary'}`}>{campaign.brand?.name?.[0] || "?"}</span>
+            )}
+          </div>
+          <div className="text-left">
+            <p className={`text-sm font-semibold ${isPremium ? 'text-white' : 'text-gray-900'}`}>{campaign.brand?.name || "Użytkownik"}</p>
+            <p className={`text-[11px] ${isPremium ? 'text-gray-400' : 'text-gray-500'}`}>
+              {campaign.brand?.role === 'brand' ? 'Marka' : 'Twórca'} · {campaign.createdAt ? timeAgo(campaign.createdAt) : ""}
+            </p>
+          </div>
+        </button>
       </div>
 
+      {/* Tabs for owner */}
       {isOwner && (
-        <div className="flex border-b border-gray-100">
+        <div className="flex border-b border-gray-200 bg-white">
           <button
             onClick={() => setActiveTab("details")}
             data-testid="tab-details"
@@ -124,75 +181,81 @@ export default function CampaignDetail() {
 
       <div className="flex-1 overflow-y-auto">
         {activeTab === "details" ? (
-          <div className="px-5 py-6 space-y-6">
-            <div>
+          <div className="px-5 py-5 space-y-4">
+            {/* Description card */}
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
               <p className="text-[15px] text-gray-700 leading-relaxed whitespace-pre-wrap">{campaign.description}</p>
             </div>
 
-            {categoryConfig && (
-              <div className="flex items-center gap-2">
-                <categoryConfig.icon className="w-4 h-4" style={{ color: categoryConfig.hex }} />
-                <span className={`text-sm font-semibold px-3 py-1.5 rounded-full ${categoryConfig.badge}`}>
-                  {campaign.categories[0]}
-                </span>
-              </div>
-            )}
-
-            <div className="h-px bg-gray-100" />
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <Tag className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Wynagrodzenie</p>
-                <p className="text-base font-bold text-gray-900">{campaign.compensationType === "paid" ? "Płatne" : "Barter"}</p>
+            {/* Info cards grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {/* Compensation */}
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center mb-2.5">
+                  <Tag className="w-4.5 h-4.5 text-primary" />
+                </div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Wynagrodzenie</p>
+                <p className="text-sm font-bold text-gray-900">{campaign.compensationType === "paid" ? "Płatne" : "Barter"}</p>
                 {campaign.compensationValue && (
-                  <p className="text-sm text-gray-600">{campaign.compensationValue}{campaign.compensationType === "paid" && !campaign.compensationValue.includes("zł") ? " zł" : ""}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{campaign.compensationValue}{campaign.compensationType === "paid" && !campaign.compensationValue.includes("zł") ? " zł" : ""}</p>
                 )}
               </div>
+
+              {/* Category */}
+              {categoryConfig && (
+                <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5" style={{ background: `${categoryConfig.hex}15` }}>
+                    <categoryConfig.icon className="w-4.5 h-4.5" style={{ color: categoryConfig.hex }} />
+                  </div>
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Kategoria</p>
+                  <p className="text-sm font-bold text-gray-900">{campaign.categories[0]}</p>
+                </div>
+              )}
+
+              {/* Min followers */}
+              {campaign.minFollowers && (
+                <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                  <div className="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center mb-2.5">
+                    <Users className="w-4.5 h-4.5 text-purple-600" />
+                  </div>
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Min. followersów</p>
+                  <p className="text-sm font-bold text-gray-900">{campaign.minFollowers}</p>
+                </div>
+              )}
+
+              {/* Duration */}
+              {campaign.durationDays && (
+                <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                  <div className="w-9 h-9 rounded-xl bg-orange-100 flex items-center justify-center mb-2.5">
+                    <Clock className="w-4.5 h-4.5 text-orange-600" />
+                  </div>
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Czas trwania</p>
+                  <p className="text-sm font-bold text-gray-900">{campaign.durationDays} {campaign.durationDays === 1 ? 'dzień' : 'dni'}</p>
+                </div>
+              )}
             </div>
 
-            {campaign.minFollowers && (
-              <>
-                <div className="h-px bg-gray-100" />
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                    <Users className="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Min. followersów</p>
-                    <p className="text-base font-bold text-gray-900">{campaign.minFollowers}</p>
-                  </div>
-                </div>
-              </>
-            )}
-
+            {/* Requirements */}
             {campaign.requirements && campaign.requirements.length > 0 && (
-              <>
-                <div className="h-px bg-gray-100" />
-                <div>
-                  <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Wymagania</p>
-                  <ul className="space-y-2">
-                    {campaign.requirements.map((req: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                        {req}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </>
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Wymagania</p>
+                <ul className="space-y-2.5">
+                  {campaign.requirements.map((req: string, i: number) => (
+                    <li key={i} className="flex items-start gap-2.5 text-sm text-gray-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
-            <div className="h-px bg-gray-100" />
-
+            {/* Author card */}
             <button
               onClick={() => setLocation(`/profile/${campaign.brandId}`)}
-              className="flex items-center gap-3 w-full py-2"
-              data-testid="btn-view-author"
+              className="w-full bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-3"
             >
-              <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
                 {campaign.brand?.avatar ? (
                   <img src={campaign.brand.avatar} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -201,7 +264,7 @@ export default function CampaignDetail() {
               </div>
               <div className="flex-1 text-left">
                 <p className="text-sm font-semibold text-gray-900">{campaign.brand?.name || "Użytkownik"}</p>
-                <p className="text-xs text-gray-400">Zobacz profil</p>
+                <p className="text-xs text-gray-400">Zobacz profil autora</p>
               </div>
               <ChevronLeft className="w-4 h-4 text-gray-300 rotate-180" />
             </button>

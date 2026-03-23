@@ -32,7 +32,8 @@ export function MobileLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto w-full relative sm:pt-10">
+        <div className="flex-1 overflow-y-auto w-full relative" style={{ paddingTop: 0 }}>
+          <div className="hidden sm:block h-10 w-full flex-shrink-0 pointer-events-none" />
           {children}
         </div>
 

@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase, supabaseAdmin } from "./supabase";
 
 export interface IStorage {
   getUser(id: string): Promise<any | undefined>;
@@ -49,13 +49,13 @@ export class SupabaseStorage implements IStorage {
   }
 
   async createUser(user: any) {
-    const { data, error } = await supabase.from("users").insert(user).select().single();
+    const { data, error } = await supabaseAdmin.from("users").insert(user).select().single();
     if (error) throw new Error(error.message);
     return data;
   }
 
   async updateUser(id: string, updates: any) {
-    const { data, error } = await supabase.from("users").update(updates).eq("id", id).select().single();
+    const { data, error } = await supabaseAdmin.from("users").update(updates).eq("id", id).select().single();
     if (error) throw new Error(error.message);
     return data || undefined;
   }
@@ -94,7 +94,13 @@ export class SupabaseStorage implements IStorage {
   }
 
   async createCampaign(campaignData: any) {
-    const { data, error } = await supabase.from("campaigns").insert(campaignData).select().single();
+    const { data, error } = await supabaseAdmin.from("campaigns").insert(campaignData).select().single();
+    if (error) throw new Error(error.message);
+    return data;
+  }
+
+  async updateCampaign(id: string, updates: any) {
+    const { data, error } = await supabaseAdmin.from("campaigns").update(updates).eq("id", id).select().single();
     if (error) throw new Error(error.message);
     return data;
   }
@@ -122,7 +128,7 @@ export class SupabaseStorage implements IStorage {
   }
 
   async createApplication(data: { campaignId: string; influencerId: string }) {
-    const { data: app, error } = await supabase.from("applications").insert({
+    const { data: app, error } = await supabaseAdmin.from("applications").insert({
       campaign_id: data.campaignId,
       influencer_id: data.influencerId,
       status: "pending",
@@ -131,8 +137,13 @@ export class SupabaseStorage implements IStorage {
     return app;
   }
 
+  async getApplication(id: string) {
+    const { data } = await supabase.from("applications").select("*").eq("id", id).single();
+    return data || undefined;
+  }
+
   async updateApplicationStatus(id: string, status: string) {
-    const { data, error } = await supabase.from("applications").update({ status }).eq("id", id).select().single();
+    const { data, error } = await supabaseAdmin.from("applications").update({ status }).eq("id", id).select().single();
     if (error) throw new Error(error.message);
     return data || undefined;
   }
@@ -182,10 +193,10 @@ export class SupabaseStorage implements IStorage {
       text: data.text,
     };
     if (data.campaignId) insertData.campaign_id = data.campaignId;
-    let { data: msg, error } = await supabase.from("messages").insert(insertData).select().single();
+    let { data: msg, error } = await supabaseAdmin.from("messages").insert(insertData).select().single();
     if (error && data.campaignId) {
       delete insertData.campaign_id;
-      const retry = await supabase.from("messages").insert(insertData).select().single();
+      const retry = await supabaseAdmin.from("messages").insert(insertData).select().single();
       msg = retry.data;
       error = retry.error;
     }
@@ -219,7 +230,7 @@ export class SupabaseStorage implements IStorage {
   }
 
   async markMessagesRead(senderId: string, receiverId: string) {
-    await supabase.from("messages").update({ read: true })
+    await supabaseAdmin.from("messages").update({ read: true })
       .eq("sender_id", senderId)
       .eq("receiver_id", receiverId);
   }
@@ -232,10 +243,10 @@ export class SupabaseStorage implements IStorage {
 
     if (existing && existing.length > 0) {
       const ids = existing.map(f => f.id);
-      await supabase.from("favorites").delete().in("id", ids);
+      await supabaseAdmin.from("favorites").delete().in("id", ids);
       return false;
     } else {
-      await supabase.from("favorites").insert({ user_id: userId, campaign_id: campaignId });
+      await supabaseAdmin.from("favorites").insert({ user_id: userId, campaign_id: campaignId });
       return true;
     }
   }
@@ -274,7 +285,7 @@ export class SupabaseStorage implements IStorage {
       }
     }
     if (toDelete.length > 0) {
-      await supabase.from("favorites").delete().in("id", toDelete);
+      await supabaseAdmin.from("favorites").delete().in("id", toDelete);
       console.log(`Cleaned up ${toDelete.length} duplicate favorites`);
     }
   }
@@ -307,17 +318,75 @@ export class SupabaseStorage implements IStorage {
     if (!expired || expired.length === 0) return 0;
 
     const ids = expired.map(c => c.id);
-    await supabase.from("favorites").delete().in("campaign_id", ids);
+    await supabaseAdmin.from("favorites").delete().in("campaign_id", ids);
     try {
-      await supabase.from("messages").delete().in("campaign_id", ids);
+      await supabaseAdmin.from("messages").delete().in("campaign_id", ids);
     } catch (_) {}
-    await supabase.from("applications").delete().in("campaign_id", ids);
-    await supabase.from("campaigns").delete().in("id", ids);
+    await supabaseAdmin.from("applications").delete().in("campaign_id", ids);
+    await supabaseAdmin.from("campaigns").delete().in("id", ids);
     return ids.length;
   }
 
+  // ============ MESSAGE REQUESTS ============
+  async createMessageRequest(data: { senderId: string; receiverId: string; message: string; campaignId?: string }) {
+    const insertData: any = {
+      sender_id: data.senderId,
+      receiver_id: data.receiverId,
+      message: data.message,
+      status: "pending",
+    };
+    if (data.campaignId) insertData.campaign_id = data.campaignId;
+    const { data: req, error } = await supabaseAdmin.from("message_requests").insert(insertData).select().single();
+    if (error) throw new Error(error.message);
+    return req;
+  }
+
+  async getMessageRequest(id: string) {
+    const { data } = await supabase.from("message_requests").select("*").eq("id", id).single();
+    return data || undefined;
+  }
+
+  async getMessageRequestBetween(senderId: string, receiverId: string) {
+    const { data } = await supabase.from("message_requests").select("*")
+      .eq("sender_id", senderId).eq("receiver_id", receiverId).single();
+    return data || undefined;
+  }
+
+  async getMessageRequestBetweenAny(userId1: string, userId2: string) {
+    // Check both directions
+    const { data: req1 } = await supabase.from("message_requests").select("*")
+      .eq("sender_id", userId1).eq("receiver_id", userId2).single();
+    if (req1) return req1;
+    const { data: req2 } = await supabase.from("message_requests").select("*")
+      .eq("sender_id", userId2).eq("receiver_id", userId1).single();
+    return req2 || undefined;
+  }
+
+  async getPendingRequestsForUser(userId: string) {
+    const { data } = await supabase.from("message_requests").select("*")
+      .eq("receiver_id", userId).eq("status", "pending")
+      .order("created_at", { ascending: false });
+    return data || [];
+  }
+
+  async getSentRequests(userId: string) {
+    const { data } = await supabase.from("message_requests").select("*")
+      .eq("sender_id", userId)
+      .order("created_at", { ascending: false });
+    return data || [];
+  }
+
+  async respondToMessageRequest(id: string, status: "accepted" | "declined") {
+    const { data, error } = await supabaseAdmin.from("message_requests").update({
+      status,
+      responded_at: new Date().toISOString(),
+    }).eq("id", id).select().single();
+    if (error) throw new Error(error.message);
+    return data;
+  }
+
   async blockUser(blockerId: string, blockedId: string) {
-    await supabase.from("messages").delete()
+    await supabaseAdmin.from("messages").delete()
       .or(`and(sender_id.eq.${blockerId},receiver_id.eq.${blockedId}),and(sender_id.eq.${blockedId},receiver_id.eq.${blockerId})`);
   }
 

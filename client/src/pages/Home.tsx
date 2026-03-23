@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Filter, Heart, Tag, X, Send, Users, Clock, FileText, SlidersHorizontal, ChevronDown, UserPlus, Monitor } from "lucide-react";
+import { Filter, Heart, Tag, X, Send, Users, Clock, FileText, SlidersHorizontal, ChevronDown, UserPlus, Monitor, Crown, LayoutGrid, LayoutList, Check } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -63,17 +63,19 @@ export default function Home() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [applyModal, setApplyModal] = useState<{ campaignId: string; brandName: string } | null>(null);
+  const [applyModal, setApplyModal] = useState<{ campaignId: string; brandName: string; isBrandApply?: boolean } | null>(null);
   const [applyMessage, setApplyMessage] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
 
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
   const [filterCompType, setFilterCompType] = useState<string | null>(null);
   const [filterAvailable, setFilterAvailable] = useState(true);
   const [filterMinFollowers, setFilterMinFollowers] = useState<string | null>(null);
+  const [filterPlatform, setFilterPlatform] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
 
-  const activeFilterCount = [filterCategory, filterCompType, filterAvailable ? "x" : null, filterMinFollowers].filter(Boolean).length;
+  const activeFilterCount = [filterCategory, filterCompType, filterAvailable ? "x" : null, filterMinFollowers, filterPlatform].filter(Boolean).length;
 
   const filterParams = (() => {
     const p: any = {};
@@ -107,7 +109,10 @@ export default function Home() {
   const applyMutation = useMutation({
     mutationFn: (data: { campaignId: string; message?: string }) => api.apply(data),
     onSuccess: () => {
-      toast({ title: "Zgłoszono!", description: "Twoja aplikacja została wysłana." });
+      toast({
+        title: applyModal?.isBrandApply ? "Propozycja wysłana! 🤝" : "Zgłoszono!",
+        description: applyModal?.isBrandApply ? "Twoja propozycja współpracy została wysłana." : "Twoja aplikacja została wysłana.",
+      });
       setApplyModal(null);
       setApplyMessage("");
     },
@@ -140,7 +145,28 @@ export default function Home() {
     });
   }
 
+  if (filterPlatform) {
+    filteredCampaigns = filteredCampaigns.filter((c: any) => {
+      const meta = parseCampaignMeta(c);
+      return meta.platforms && meta.platforms.includes(filterPlatform);
+    });
+  }
+
+  // Auto-ukryj oferty "tylko z konkretnych platform" jeśli twórca nie ma żadnej z wymaganych
+  if (user && user.role !== "brand") {
+    const userPlatformNames = (user.platforms || []).map((p: any) => p.name?.toLowerCase());
+    filteredCampaigns = filteredCampaigns.filter((c: any) => {
+      const meta = parseCampaignMeta(c);
+      if (!meta.platformOnly || !meta.platforms || meta.platforms.length === 0) return true;
+      // Twórca musi mieć przynajmniej jedną z wymaganych platform
+      return meta.platforms.some((p: string) => userPlatformNames.includes(p.toLowerCase()));
+    });
+  }
+
   const sortedCampaigns = [...filteredCampaigns].sort((a: any, b: any) => {
+    // Premium zawsze na górze
+    if (a.isPremium && !b.isPremium) return -1;
+    if (!a.isPremium && b.isPremium) return 1;
     if (sortBy === "popular") {
       return (favCounts[b.id] || 0) - (favCounts[a.id] || 0);
     }
@@ -148,7 +174,7 @@ export default function Home() {
   });
 
   const handleApplyClick = (campaignId: string, brandName: string) => {
-    setApplyModal({ campaignId, brandName });
+    setApplyModal({ campaignId, brandName, isBrandApply: user?.role === 'brand' });
     setApplyMessage("");
   };
 
@@ -162,12 +188,13 @@ export default function Home() {
     setFilterCompType(null);
     setFilterAvailable(false);
     setFilterMinFollowers(null);
+    setFilterPlatform(null);
     setSortBy("newest");
   };
 
   return (
     <div className="flex flex-col min-h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-4 pb-3 px-5 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+      <div className="pt-7 pb-3 px-5 flex items-center justify-between sticky top-0 bg-[#F8F9FA] z-10 border-b border-gray-100/50" style={{paddingTop: '29px'}}>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Odkrywaj</h1>
           <p className="text-xs font-medium text-gray-500">Najnowsze współprace</p>
@@ -178,6 +205,12 @@ export default function Home() {
               <Heart className="w-5 h-5 text-red-500 fill-red-500/20" />
             </div>
             <span className="text-[9px] font-bold text-red-500 uppercase tracking-wider">Wesprzyj</span>
+          </button>
+          <button onClick={() => setViewMode(viewMode === "list" ? "grid" : "list")} className="flex flex-col items-center gap-0.5" data-testid="button-view-toggle">
+            <div className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors">
+              {viewMode === "list" ? <LayoutGrid className="w-5 h-5 text-gray-700" /> : <LayoutList className="w-5 h-5 text-gray-700" />}
+            </div>
+            <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Widok</span>
           </button>
           <button onClick={() => setShowFilters(!showFilters)} className="flex flex-col items-center gap-0.5" data-testid="button-filter-toggle">
             <div className={`w-10 h-10 shadow-sm rounded-full flex items-center justify-center border transition-colors relative ${showFilters ? 'bg-primary/10 border-primary/30' : 'bg-white border-gray-100 hover:bg-gray-50'}`}>
@@ -191,6 +224,46 @@ export default function Home() {
             <span className={`text-[9px] font-bold uppercase tracking-wider ${showFilters ? 'text-primary' : 'text-gray-500'}`}>Filtruj</span>
           </button>
         </div>
+      </div>
+
+      {/* Quick filter chips */}
+      <div className="flex gap-2 px-4 py-2.5 overflow-x-auto scrollbar-hide border-b border-gray-100/70 bg-white">
+        <button
+          onClick={() => setFilterCompType(filterCompType === "paid" ? null : "paid")}
+          className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${filterCompType === "paid" ? 'bg-green-100 text-green-700 border-green-200' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+        >
+          💰 Płatne
+        </button>
+        <button
+          onClick={() => setFilterCompType(filterCompType === "barter" ? null : "barter")}
+          className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${filterCompType === "barter" ? 'bg-orange-100 text-orange-700 border-orange-200' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+        >
+          🔄 Barter
+        </button>
+        <button
+          onClick={() => setSortBy(sortBy === "popular" ? "newest" : "popular")}
+          className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${sortBy === "popular" ? 'bg-primary/10 text-primary border-primary/30' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+        >
+          🔥 Popularne
+        </button>
+        {Object.entries(CATEGORY_CONFIG).slice(0, 4).map(([cat, config]: [string, any]) => {
+          const CatIcon = config.icon;
+          return (
+            <button
+              key={cat}
+              onClick={() => setFilterCategory(filterCategory === cat ? null : cat)}
+              className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${filterCategory === cat ? config.badge + ' border-transparent' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+            >
+              {CatIcon && <CatIcon className="w-3 h-3" />} {cat}
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setShowFilters(true)}
+          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-dashed border-gray-300 text-gray-400 hover:bg-gray-50 transition-all"
+        >
+          + więcej
+        </button>
       </div>
 
       <AnimatePresence>
@@ -299,6 +372,28 @@ export default function Home() {
               )}
 
               <div>
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 block">Platforma</label>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+                  <button
+                    onClick={() => setFilterPlatform(null)}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${!filterPlatform ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}
+                  >
+                    Wszystkie
+                  </button>
+                  {PLATFORM_OPTIONS.map(p => (
+                    <button
+                      key={p.id}
+                      onClick={() => setFilterPlatform(filterPlatform === p.id ? null : p.id)}
+                      className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 ${filterPlatform === p.id ? p.color + ' ring-2 ring-offset-1 ring-current' : 'bg-gray-100 text-gray-600 border-transparent'}`}
+                    >
+                      {filterPlatform === p.id && <Check className="w-3 h-3" />}
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 block">Sortowanie</label>
                 <div className="flex gap-2">
                   <button
@@ -348,10 +443,19 @@ export default function Home() {
               <button onClick={() => setFilterMinFollowers(null)}><X className="w-3 h-3" /></button>
             </span>
           )}
+          {filterPlatform && (() => {
+            const p = PLATFORM_OPTIONS.find(x => x.id === filterPlatform);
+            return p ? (
+              <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${p.color}`}>
+                {p.label}
+                <button onClick={() => setFilterPlatform(null)}><X className="w-3 h-3" /></button>
+              </span>
+            ) : null;
+          })()}
         </div>
       )}
 
-      <div className="flex-1 px-5 pb-4 pt-3 space-y-5">
+      <div className="flex-1 px-5 pb-4 pt-3">
         {isLoading ? (
           <div className="flex justify-center py-16">
             <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -367,25 +471,120 @@ export default function Home() {
               </button>
             )}
           </div>
+        ) : viewMode === "grid" ? (
+          <div className="grid grid-cols-2 gap-3">
+            {sortedCampaigns.map((offer: any, index: number) => {
+              const config = offer.categories?.[0] ? getCategoryConfig(offer.categories[0]) : null;
+              return (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.05 }}
+                  key={offer.id}
+                  onClick={() => setLocation(`/campaign/${offer.id}`)}
+                  className={`relative rounded-2xl p-3.5 flex flex-col gap-2 overflow-hidden cursor-pointer active:scale-[0.98] transition-transform ${
+                    offer.isPremium ? 'shadow-lg border-0' : 'shadow-sm border border-gray-100'
+                  }`}
+                  style={{
+                    background: offer.isPremium
+                      ? `linear-gradient(160deg, #1a1a1a 60%, ${offer.premiumColor || '#F59E0B'}20 90%, ${offer.premiumColor || '#F59E0B'}30 100%)`
+                      : config?.hex
+                        ? `linear-gradient(to bottom, white 50%, ${config.hex}15 100%)`
+                        : "white",
+                  }}
+                >
+                  {offer.isPremium && (
+                    <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[8px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5 w-fit shadow-sm">
+                      <Crown className="w-2.5 h-2.5" /> PREMIUM
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      offer.isPremium ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white' : 'bg-primary/10 text-primary'
+                    }`}>
+                      {offer.brand?.avatar ? (
+                        <img src={offer.brand.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+                      ) : (
+                        offer.brand?.name?.[0] || "?"
+                      )}
+                    </div>
+                    <span className={`text-xs font-semibold truncate ${offer.isPremium ? 'text-white' : 'text-gray-700'}`}>
+                      {offer.brand?.name || "Marka"}
+                    </span>
+                  </div>
+                  <h3 className={`text-sm font-bold leading-snug line-clamp-2 ${offer.isPremium ? 'text-white' : 'text-gray-900'}`}>
+                    {offer.title}
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-auto">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      offer.compensationType === "paid"
+                        ? offer.isPremium ? 'bg-green-500/20 text-green-300' : 'bg-green-100 text-green-700'
+                        : offer.isPremium ? 'bg-orange-500/20 text-orange-300' : 'bg-orange-100 text-orange-700'
+                    }`}>
+                      {offer.compensationType === "paid" ? "💰" : "🔄"} {offer.compensationType === "paid" ? "Płatne" : "Barter"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10px] font-medium ${offer.isPremium ? 'text-gray-400' : 'text-gray-400'}`}>
+                      {offer.createdAt ? timeAgo(offer.createdAt) : ""}
+                    </span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); favMutation.mutate(offer.id); }}
+                      className="p-0.5"
+                    >
+                      <Heart className={`w-4 h-4 ${favoritesData.includes(offer.id) ? 'text-red-500 fill-red-500' : offer.isPremium ? 'text-gray-500' : 'text-gray-300'}`} />
+                    </button>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         ) : (
-          sortedCampaigns.map((offer: any, index: number) => (
+          <div className="space-y-5">{sortedCampaigns.map((offer: any, index: number) => (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
               key={offer.id}
-              className="relative rounded-3xl p-5 shadow-ios border border-gray-50 flex flex-col gap-4 overflow-hidden"
+              className={`relative rounded-3xl p-5 flex flex-col gap-4 overflow-hidden ${
+                offer.isPremium
+                  ? 'shadow-xl border-0'
+                  : 'shadow-ios border border-gray-50'
+              }`}
               style={{
-                background: offer.categories?.[0]
-                  ? `linear-gradient(to bottom, white 30%, ${getCategoryConfig(offer.categories[0]).hex}25 100%)`
-                  : "white"
+                background: offer.isPremium
+                  ? `linear-gradient(160deg, #1a1a1a 60%, ${offer.premiumColor || '#F59E0B'}20 90%, ${offer.premiumColor || '#F59E0B'}30 100%)`
+                  : offer.categories?.[0]
+                    ? `linear-gradient(to bottom, white 30%, ${getCategoryConfig(offer.categories[0]).hex}25 100%)`
+                    : "white",
               }}
             >
+              {/* Premium subtle glow */}
+              {offer.isPremium && offer.premiumColor && (
+                <div
+                  className="absolute -bottom-16 -right-16 w-40 h-40 rounded-full blur-3xl opacity-15 pointer-events-none"
+                  style={{ background: offer.premiumColor }}
+                />
+              )}
+
+              {/* Premium badge */}
+              {offer.isPremium && (
+                <div className="flex items-center gap-2 -mt-1 mb-0.5">
+                  <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm animate-pulse">
+                    <Crown className="w-3 h-3" /> PREMIUM
+                  </div>
+                  <div className="h-px flex-1 bg-gradient-to-r from-amber-400/40 to-transparent" />
+                </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setLocation(`/profile/${offer.brand?.id}`)}
-                  className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0"
+                  className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg shrink-0 ${
+                    offer.isPremium
+                      ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white ring-2 ring-amber-400/30'
+                      : 'bg-primary/10 text-primary'
+                  }`}
                   data-testid={`avatar-brand-${offer.id}`}
                 >
                   {offer.brand?.avatar ? (
@@ -396,22 +595,29 @@ export default function Home() {
                 </button>
                 <div className="flex-1 min-w-0">
                   <button onClick={() => setLocation(`/profile/${offer.brand?.id}`)} className="flex items-center gap-1.5 text-left">
-                    <h3 className="font-semibold text-gray-900 text-base truncate">{offer.brand?.name || "Marka"}</h3>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${offer.brand?.role === 'brand' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+                    <h3 className={`font-semibold text-base truncate ${offer.isPremium ? 'text-white' : 'text-gray-900'}`}>{offer.brand?.name || "Marka"}</h3>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                      offer.isPremium
+                        ? 'bg-white/15 text-white/80'
+                        : offer.brand?.role === 'brand' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
+                    }`}>
                       {offer.brand?.role === 'brand' ? 'Marka' : 'Twórca'}
                     </span>
+                    {offer.isPremium && (
+                      <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    )}
                   </button>
-                  <p className="text-xs text-gray-500 font-medium">{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
+                  <p className={`text-xs font-medium ${offer.isPremium ? 'text-gray-400' : 'text-gray-500'}`}>{offer.createdAt ? timeAgo(offer.createdAt) : ""}</p>
                 </div>
-                <button onClick={() => favMutation.mutate(offer.id)} className="flex items-center gap-1 text-gray-400 hover:text-red-500 transition-colors" data-testid={`fav-btn-${offer.id}`}>
+                <button onClick={() => favMutation.mutate(offer.id)} className={`flex items-center gap-1 transition-colors ${offer.isPremium ? 'text-gray-500 hover:text-red-400' : 'text-gray-400 hover:text-red-500'}`} data-testid={`fav-btn-${offer.id}`}>
                   <Heart className={`w-6 h-6 ${favoritesData.includes(offer.id) ? 'text-red-500 fill-red-500' : ''}`} />
-                  {(favCounts[offer.id] || 0) > 0 && <span className="text-xs font-bold text-gray-500">{favCounts[offer.id]}</span>}
+                  {(favCounts[offer.id] || 0) > 0 && <span className={`text-xs font-bold ${offer.isPremium ? 'text-gray-400' : 'text-gray-500'}`}>{favCounts[offer.id]}</span>}
                 </button>
               </div>
 
               <div className="cursor-pointer" onClick={() => setLocation(`/campaign/${offer.id}`)}>
-                <h2 className="text-lg font-bold text-gray-900 mb-2 leading-snug">{offer.title}</h2>
-                <p className="text-sm text-gray-600 line-clamp-3 leading-relaxed">{offer.description}</p>
+                <h2 className={`text-lg font-bold mb-2 leading-snug ${offer.isPremium ? 'text-white' : 'text-gray-900'}`}>{offer.title}</h2>
+                <p className={`text-sm line-clamp-3 leading-relaxed ${offer.isPremium ? 'text-gray-400' : 'text-gray-600'}`}>{offer.description}</p>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
@@ -441,27 +647,42 @@ export default function Home() {
                           {meta.personCount} {parseInt(meta.personCount) === 1 ? 'osoba' : parseInt(meta.personCount) < 5 ? 'osoby' : 'osób'}
                         </span>
                       )}
-                      {meta.platforms && meta.platforms.length > 0 && meta.platforms.map(p => {
-                        const platformInfo = PLATFORM_LABELS[p];
-                        return (
-                          <span key={p} className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${platformInfo?.color || 'bg-gray-100 text-gray-700'}`}>
-                            {platformInfo?.label || p}
-                            {meta.platformOnly && " ⚡"}
-                          </span>
-                        );
-                      })}
+                      {meta.platforms && meta.platforms.length > 0 && (
+                        <>
+                          {meta.platformOnly && (
+                            <span className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${offer.isPremium ? 'bg-white/15 text-white' : 'bg-gray-900 text-white'}`}>
+                              <Monitor className="w-3.5 h-3.5" />
+                              Tylko z:
+                            </span>
+                          )}
+                          {meta.platforms.map((p: string) => {
+                            const platformInfo = PLATFORM_LABELS[p];
+                            const isMatched = filterPlatform === p;
+                            return (
+                              <span key={p} className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-all ${platformInfo?.color || 'bg-gray-100 text-gray-700'} ${meta.platformOnly ? 'ring-1 ring-current' : ''} ${isMatched ? 'ring-2 ring-offset-1 scale-105 shadow-sm' : ''}`}>
+                                {isMatched && <Check className="w-3 h-3" />}
+                                {platformInfo?.label || p}
+                              </span>
+                            );
+                          })}
+                        </>
+                      )}
                     </>
                   );
                 })()}
               </div>
 
-              <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-3.5 flex flex-col gap-2.5 border border-gray-100/50">
+              <div className={`rounded-2xl p-3.5 flex flex-col gap-2.5 border ${
+                offer.isPremium
+                  ? 'bg-white/10 backdrop-blur-sm border-white/10'
+                  : 'bg-white/70 backdrop-blur-sm border-gray-100/50'
+              }`}>
                 <div className="flex items-start gap-2.5">
-                  <Tag className="w-4 h-4 text-primary mt-0.5" />
+                  <Tag className={`w-4 h-4 mt-0.5 ${offer.isPremium ? 'text-amber-400' : 'text-primary'}`} />
                   <div className="flex-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-0.5">Wynagrodzenie</span>
-                    <span className="text-sm font-semibold text-gray-900 block capitalize">{offer.compensationType === "paid" ? "Płatne" : "Barter"}</span>
-                    {offer.compensationValue && <span className="text-xs text-gray-600 block">{offer.compensationValue}{offer.compensationType === "paid" && !offer.compensationValue.includes("zł") ? " zł" : ""}</span>}
+                    <span className={`text-xs font-semibold uppercase tracking-wider block mb-0.5 ${offer.isPremium ? 'text-gray-500' : 'text-gray-500'}`}>Wynagrodzenie</span>
+                    <span className={`text-sm font-semibold block capitalize ${offer.isPremium ? 'text-gray-100' : 'text-gray-900'}`}>{offer.compensationType === "paid" ? "Płatne" : "Barter"}</span>
+                    {offer.compensationValue && <span className={`text-xs block ${offer.isPremium ? 'text-gray-400' : 'text-gray-600'}`}>{offer.compensationValue}{offer.compensationType === "paid" && !offer.compensationValue.includes("zł") ? " zł" : ""}</span>}
                   </div>
                 </div>
               </div>
@@ -472,14 +693,16 @@ export default function Home() {
                   const isUrgent = remaining && !remaining.includes("dni") && remaining !== "Wygasło";
                   return (
                     <div className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${
-                      remaining === "Wygasło" ? "bg-red-100 text-red-600" : isUrgent ? "bg-orange-100 text-orange-600" : "bg-blue-50 text-blue-600"
+                      offer.isPremium
+                        ? 'bg-white/10 text-gray-300'
+                        : remaining === "Wygasło" ? "bg-red-100 text-red-600" : isUrgent ? "bg-orange-100 text-orange-600" : "bg-blue-50 text-blue-600"
                     }`} data-testid={`time-left-${offer.id}`}>
                       <Clock className="w-3.5 h-3.5" />
                       {remaining === "Wygasło" ? remaining : `Pozostało ${remaining}`}
                     </div>
                   );
                 })()}
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500" data-testid={`app-count-${offer.id}`}>
+                <div className={`flex items-center gap-1.5 text-xs font-medium ${offer.isPremium ? 'text-gray-400' : 'text-gray-500'}`} data-testid={`app-count-${offer.id}`}>
                   <FileText className="w-3.5 h-3.5" />
                   {appCounts[offer.id] || 0} {(appCounts[offer.id] || 0) === 1 ? 'aplikacja' : 'aplikacji'}
                 </div>
@@ -490,8 +713,8 @@ export default function Home() {
                 const minRequired = offer.minFollowers;
                 const isBrand = user?.role === 'brand';
                 const isOwner = user?.id === offer.brandId;
-                const belowMin = !isOwner && minRequired && getFollowersRangeIndex(userRange) < getFollowersRangeIndex(minRequired);
-                const cantApply = isBrand || isOwner || belowMin;
+                const belowMin = !isBrand && !isOwner && minRequired && getFollowersRangeIndex(userRange) < getFollowersRangeIndex(minRequired);
+                const cantApply = isOwner || belowMin;
 
                 return (
                   <>
@@ -499,12 +722,24 @@ export default function Home() {
                       onClick={() => handleApplyClick(offer.id, offer.brand?.name || "Marka")}
                       disabled={applyMutation.isPending || !!cantApply}
                       data-testid={`apply-btn-${offer.id}`}
-                      className={`w-full font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 ${belowMin ? 'bg-gray-200 text-gray-500' : 'bg-primary text-white shadow-md shadow-primary/20'}`}
+                      className={`w-full font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 ${
+                        isOwner
+                          ? 'bg-gray-100 text-gray-400'
+                          : belowMin
+                            ? 'bg-gray-200 text-gray-500'
+                            : isBrand
+                              ? offer.isPremium
+                                ? 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-md shadow-purple-500/30'
+                                : 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-md shadow-purple-500/20'
+                              : offer.isPremium
+                                ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30'
+                                : 'bg-primary text-white shadow-md shadow-primary/20'
+                      }`}
                     >
-                      {isOwner ? 'Twoje ogłoszenie' : isBrand ? 'Jesteś marką' : belowMin ? 'Nie spełniasz wymagań' : 'Aplikuj do projektu'}
+                      {isOwner ? 'Twoje ogłoszenie' : belowMin ? 'Nie spełniasz wymagań' : isBrand ? '🤝 Nawiąż współpracę' : 'Aplikuj do projektu'}
                     </button>
                     {belowMin && (
-                      <p className="text-[11px] text-red-500 text-center mt-1.5">
+                      <p className={`text-[11px] text-center mt-1.5 ${offer.isPremium ? 'text-red-400' : 'text-red-500'}`}>
                         Wymagane min. {minRequired} followersów. Twój zakres: {userRange || "nie ustawiony"}
                       </p>
                     )}
@@ -512,7 +747,7 @@ export default function Home() {
                 );
               })()}
             </motion.div>
-          ))
+          ))}</div>
         )}
       </div>
 
@@ -534,14 +769,17 @@ export default function Home() {
               className="bg-white rounded-t-3xl w-full max-w-[430px] p-6 pb-8"
             >
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-xl font-bold text-gray-900">Aplikuj do projektu</h3>
+                <h3 className="text-xl font-bold text-gray-900">{applyModal.isBrandApply ? '🤝 Nawiąż współpracę' : 'Aplikuj do projektu'}</h3>
                 <button onClick={() => setApplyModal(null)} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center" data-testid="close-apply-modal">
                   <X className="w-4 h-4 text-gray-600" />
                 </button>
               </div>
 
               <p className="text-sm text-gray-500 mb-4">
-                Napisz wiadomość do <span className="font-semibold text-gray-700">{applyModal.brandName}</span> — zostanie wysłana automatycznie.
+                {applyModal.isBrandApply
+                  ? <>Zaproponuj współpracę twórcy z ogłoszenia <span className="font-semibold text-gray-700">{applyModal.brandName}</span>. Twoja wiadomość trafi do właściciela ogłoszenia.</>
+                  : <>Napisz wiadomość do <span className="font-semibold text-gray-700">{applyModal.brandName}</span> — zostanie wysłana automatycznie.</>
+                }
               </p>
 
               <textarea
@@ -560,7 +798,7 @@ export default function Home() {
                 className="w-full bg-primary text-white font-semibold py-4 rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Send className="w-5 h-5" />
-                {applyMutation.isPending ? "Wysyłanie..." : "Wyślij zgłoszenie"}
+                {applyMutation.isPending ? "Wysyłanie..." : applyModal.isBrandApply ? "Wyślij propozycję" : "Wyślij zgłoszenie"}
               </button>
             </motion.div>
           </motion.div>
