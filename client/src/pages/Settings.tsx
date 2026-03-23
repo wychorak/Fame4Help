@@ -12,7 +12,30 @@ export default function Settings() {
   const { logout, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [notifications, setNotifications] = useState(true);
+  const [notifications, setNotifications] = useState(
+    typeof Notification !== "undefined" && Notification.permission === "granted"
+  );
+
+  const handleNotificationToggle = async () => {
+    if (notifications) {
+      // Can't programmatically revoke — tell user to do it manually
+      toast({ title: "Powiadomienia", description: "Wyłącz je ręcznie w ustawieniach przeglądarki." });
+      setNotifications(false);
+      return;
+    }
+    if (typeof Notification === "undefined") {
+      toast({ title: "Niedostępne", description: "Twoja przeglądarka nie wspiera powiadomień.", variant: "destructive" });
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      setNotifications(true);
+      new Notification("Fame4Help", { body: "Powiadomienia włączone! 🎉", icon: "/favicon.ico" });
+      toast({ title: "Włączono powiadomienia!" });
+    } else {
+      toast({ title: "Odmowa", description: "Zezwól na powiadomienia w ustawieniach przeglądarki.", variant: "destructive" });
+    }
+  };
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const deleteAccountMutation = useMutation({
@@ -49,7 +72,7 @@ export default function Settings() {
           type: "toggle" as const,
           color: "bg-purple-100 text-purple-600",
           value: notifications,
-          onToggle: () => setNotifications(v => !v),
+          onToggle: handleNotificationToggle,
         },
       ]
     },

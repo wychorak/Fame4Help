@@ -6,9 +6,9 @@ export default function Splash() {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    // Navigate to role selection after 2.5 seconds
     const timer = setTimeout(() => {
-      setLocation("/role");
+      const done = localStorage.getItem("f4h_onboarding_done");
+      setLocation(done ? "/role" : "/onboarding");
     }, 2500);
     return () => clearTimeout(timer);
   }, [setLocation]);

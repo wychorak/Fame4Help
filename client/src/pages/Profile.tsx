@@ -2,11 +2,12 @@ import { useState, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Settings, Heart, ChevronLeft, MessageSquare, Camera, Plus, X, Image as ImageIcon } from "lucide-react";
+import { Settings, Heart, ChevronLeft, MessageSquare, Camera, Plus, X, Image as ImageIcon, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { getCategoryConfig } from "@/lib/categoryConfig";
 import { useToast } from "@/hooks/use-toast";
+import { ReviewModal, StarRating } from "@/components/ReviewModal";
 
 export default function Profile() {
   const [activeTab, setActiveTab] = useState("portfolio");
@@ -21,6 +22,7 @@ export default function Profile() {
   const isOwnProfile = !viewingId || viewingId === authUser?.id;
 
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
 
   const avatarMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -101,6 +103,16 @@ export default function Profile() {
     enabled: isOwnProfile && !isBrand && !!profileUser?.id,
   });
 
+  const { data: reviews = [] } = useQuery({
+    queryKey: ["reviews", profileUser?.id],
+    queryFn: () => api.getUserReviews(profileUser!.id),
+    enabled: !!profileUser?.id,
+  });
+
+  const avgRating = reviews.length > 0
+    ? reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length
+    : 0;
+
   if (!profileUser) {
     if (!authUser && isOwnProfile) {
       return (
@@ -123,6 +135,7 @@ export default function Profile() {
   const tabs = [
     { key: "portfolio", label: "Portfolio" },
     { key: "campaigns", label: isBrand ? "Ogłoszenia" : "Zgłoszenia" },
+    { key: "reviews", label: `Opinie${reviews.length > 0 ? ` (${reviews.length})` : ""}` },
     ...(isOwnProfile ? [{ key: "favorites", label: "Polubione" }] : []),
   ];
 
@@ -160,13 +173,22 @@ export default function Profile() {
               </button>
             </>
           ) : (
-            <button
-              onClick={() => setLocation(`/chat/${profileUser.id}`)}
-              className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm"
-              data-testid="chat-btn"
-            >
-              <MessageSquare className="w-5 h-5" style={{ color: accentColor }} />
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowReviewModal(true)}
+                className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm"
+                data-testid="review-btn"
+              >
+                <Star className="w-5 h-5 text-amber-400" />
+              </button>
+              <button
+                onClick={() => setLocation(`/chat/${profileUser.id}`)}
+                className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm"
+                data-testid="chat-btn"
+              >
+                <MessageSquare className="w-5 h-5" style={{ color: accentColor }} />
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -215,7 +237,10 @@ export default function Profile() {
         </div>
 
         <div className="mb-6">
-          <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight" data-testid="profile-name">{profileUser.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight" data-testid="profile-name">{profileUser.name}</h1>
+            {reviews.length > 0 && <StarRating rating={avgRating} count={reviews.length} />}
+          </div>
           <p className="font-semibold text-sm mb-3" style={{ color: accentColor }} data-testid="profile-username">@{profileUser.username}</p>
           {profileUser.bio && <p className="text-[15px] text-gray-600 leading-relaxed max-w-[95%]">{profileUser.bio}</p>}
           <span className={`inline-block mt-2 text-xs font-semibold px-3 py-1 rounded-full ${isBrand ? 'bg-purple-100 text-purple-700' : 'bg-green-100 text-green-700'}`}>
@@ -424,6 +449,38 @@ export default function Profile() {
                 </div>
               )
             )
+          ) : activeTab === 'reviews' ? (
+            reviews.length > 0 ? (
+              <div className="space-y-3">
+                {reviews.map((rev: any) => (
+                  <div key={rev.id} className="bg-white p-4 rounded-2xl shadow-ios border border-gray-100">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-sm overflow-hidden flex-shrink-0">
+                        {rev.reviewer?.avatar
+                          ? <img src={rev.reviewer.avatar} alt="" className="w-full h-full object-cover" />
+                          : rev.reviewer?.name?.[0] || "?"}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-gray-900 text-sm">{rev.reviewer?.name || "Anonimowy"}</p>
+                        <div className="flex gap-0.5 mt-0.5">
+                          {[1,2,3,4,5].map(s => (
+                            <Star key={s} className="w-3 h-3" fill={rev.rating >= s ? "#F59E0B" : "none"} stroke={rev.rating >= s ? "#F59E0B" : "#D1D5DB"} />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-gray-400">{new Date(rev.createdAt).toLocaleDateString("pl-PL")}</span>
+                    </div>
+                    {rev.comment && <p className="text-sm text-gray-600 leading-relaxed">{rev.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Star className="w-10 h-10 text-gray-200 mx-auto mb-3" />
+                <p className="text-gray-400 font-medium">Brak opinii</p>
+                <p className="text-xs text-gray-300 mt-1">Opinie pojawią się po zakończonych współpracach</p>
+              </div>
+            )
           ) : (
             favoritedCampaigns && favoritedCampaigns.length > 0 ? (
               <div className="space-y-3">
@@ -466,6 +523,15 @@ export default function Profile() {
           )}
         </motion.div>
       </div>
+
+      {!isOwnProfile && profileUser && (
+        <ReviewModal
+          open={showReviewModal}
+          onClose={() => setShowReviewModal(false)}
+          reviewedId={profileUser.id}
+          reviewedName={profileUser.name}
+        />
+      )}
 
       <AnimatePresence>
         {selectedPost && (

@@ -86,6 +86,12 @@ export const api = {
     fetchAPI(`/api/blocks/${userId}`, { method: "POST" }),
   checkBlocked: (userId: string) => fetchAPI(`/api/blocks/check/${userId}`),
 
+  // Reviews
+  createReview: (data: { reviewedId: string; campaignId?: string; applicationId?: string; rating: number; comment?: string }) =>
+    fetchAPI("/api/reviews", { method: "POST", body: JSON.stringify(data) }),
+  getUserReviews: (userId: string) => fetchAPI(`/api/reviews/user/${userId}`),
+  canReview: (applicationId: string) => fetchAPI(`/api/reviews/can-review/${applicationId}`),
+
   // Account
   deleteAccount: () => fetchAPI("/api/users/me", { method: "DELETE" }),
 

@@ -861,6 +861,62 @@ export async function registerRoutes(
     }
   });
 
+  // ============ REVIEWS ============
+  app.post("/api/reviews", requireAuth, async (req, res) => {
+    try {
+      const { reviewedId, campaignId, applicationId, rating, comment } = req.body;
+      if (!reviewedId || !rating) return res.status(400).json({ message: "reviewedId i rating są wymagane" });
+      if (rating < 1 || rating > 5) return res.status(400).json({ message: "Ocena musi być między 1 a 5" });
+      if (req.session.userId === reviewedId) return res.status(400).json({ message: "Nie możesz ocenić siebie" });
+
+      const { data, error } = await supabaseAdmin.from("reviews").insert({
+        reviewer_id: req.session.userId,
+        reviewed_id: reviewedId,
+        campaign_id: campaignId || null,
+        application_id: applicationId || null,
+        rating,
+        comment: comment?.trim() || null,
+      }).select().single();
+
+      if (error) {
+        if (error.code === "23505") return res.status(409).json({ message: "Już oceniłeś tę współpracę" });
+        throw new Error(error.message);
+      }
+      res.status(201).json(convertKeys(data));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/reviews/user/:userId", async (req, res) => {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("reviews")
+        .select("*, reviewer:reviewer_id(id, name, username, avatar)")
+        .eq("reviewed_id", req.params.userId)
+        .order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      res.json(convertKeys(data));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/reviews/can-review/:applicationId", requireAuth, async (req, res) => {
+    try {
+      const { data: app } = await supabaseAdmin.from("applications").select("*").eq("id", req.params.applicationId).single();
+      if (!app) return res.json({ canReview: false });
+      // Only accepted applications can be reviewed, and only by participants
+      const isParticipant = app.user_id === req.session.userId || app.brand_id === req.session.userId;
+      if (!isParticipant || app.status !== "accepted") return res.json({ canReview: false });
+      // Check if already reviewed
+      const { data: existing } = await supabaseAdmin.from("reviews").select("id").eq("reviewer_id", req.session.userId).eq("application_id", req.params.applicationId).maybeSingle();
+      res.json({ canReview: !existing, alreadyReviewed: !!existing });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.use((err: any, _req: any, res: any, next: any) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
