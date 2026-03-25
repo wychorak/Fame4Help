@@ -1,0 +1,61 @@
+workflows:
+  ios-release:
+    name: iOS Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Apple Developer  # nazwa połączenia w Codemagic dashboard
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fame4help.app
+      vars:
+        BUNDLE_ID: com.fame4help.app
+        APP_STORE_APP_ID: "WSTAW_APP_ID_Z_APP_STORE_CONNECT"
+      node: 20.11.0
+      xcode: latest
+      cocoapods: default
+
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+
+      - name: Build web assets
+        script: |
+          npm run build
+          # Upewnij się że dist/public istnieje
+          ls dist/public
+
+      - name: Capacitor sync iOS
+        script: |
+          npx cap add ios 2>/dev/null || true
+          npx cap sync ios
+
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+
+      - name: Set build number
+        script: |
+          BUILD_NUMBER=$(( $(app-store-connect get-latest-build-number "$APP_STORE_APP_ID") + 1 ))
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUMBER"
+
+      - name: Build and sign iOS
+        script: |
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App \
+            --archive-method app-store
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false  # zmień na true gdy gotowy do publikacji

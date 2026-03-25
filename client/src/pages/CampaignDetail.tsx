@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRevenueCat, isNativeiOS } from "@/hooks/useRevenueCat";
 import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, MessageSquare, ShieldAlert, Pencil, Crown, Heart } from "lucide-react";
-import { useLocation, useParams } from "wouter";
+import { ChevronLeft, Tag, Users, Clock, CheckCircle, XCircle, ArrowUpDown, MessageSquare, ShieldAlert, Pencil, Crown, Heart, Sparkles } from "lucide-react";
+import { useLocation, useParams, useSearch } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +33,23 @@ export default function CampaignDetail() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
   const [activeTab, setActiveTab] = useState<"details" | "applicants">("details");
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [selectedColor, setSelectedColor] = useState("#FF1493");
+  const [premiumPending, setPremiumPending] = useState(false);
+  const { purchasePremiumIAP, priceString, loading: rcLoading } = useRevenueCat(user?.id);
+  const search = useSearch();
+
+  // Obsługa powrotu z Stripe
+  useEffect(() => {
+    const params2 = new URLSearchParams(search);
+    if (params2.get("premium_success") === "1") {
+      toast({ title: "🎉 Premium aktywowane!", description: "Twoje ogłoszenie jest teraz wyróżnione." });
+      queryClient.invalidateQueries({ queryKey: ["campaign", params.id] });
+    }
+    if (params2.get("premium_cancelled") === "1") {
+      toast({ title: "Płatność anulowana", description: "Możesz spróbować ponownie kiedy chcesz." });
+    }
+  }, [search]);
 
   const { data: campaign, isLoading } = useQuery({
     queryKey: ["campaign", params.id],
@@ -106,13 +124,25 @@ export default function CampaignDetail() {
           </button>
           <div className="flex-1" />
           {isOwner && (
-            <button
-              onClick={() => setLocation(`/edit/${params.id}`)}
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isPremium ? 'bg-white/10 hover:bg-white/20' : 'bg-primary/10 hover:bg-primary/20'}`}
-              data-testid="edit-campaign-btn"
-            >
-              <Pencil className={`w-4 h-4 ${isPremium ? 'text-white' : 'text-primary'}`} />
-            </button>
+            <div className="flex gap-2">
+              {!isPremium && (
+                <button
+                  onClick={() => setShowPremiumModal(true)}
+                  className="flex items-center gap-1.5 px-3 h-10 rounded-full bg-amber-400 hover:bg-amber-500 transition-colors"
+                  data-testid="activate-premium-btn"
+                >
+                  <Crown className="w-4 h-4 text-white" />
+                  <span className="text-white text-xs font-bold">Premium</span>
+                </button>
+              )}
+              <button
+                onClick={() => setLocation(`/edit/${params.id}`)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isPremium ? 'bg-white/10 hover:bg-white/20' : 'bg-primary/10 hover:bg-primary/20'}`}
+                data-testid="edit-campaign-btn"
+              >
+                <Pencil className={`w-4 h-4 ${isPremium ? 'text-white' : 'text-primary'}`} />
+              </button>
+            </div>
           )}
         </div>
 
@@ -392,6 +422,112 @@ export default function CampaignDetail() {
           </div>
         )}
       </div>
+
+      {/* Premium activation modal */}
+      {showPremiumModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] flex items-end justify-center px-4 pb-8" onClick={() => setShowPremiumModal(false)}>
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden"
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-br from-amber-400 to-orange-500 p-6 text-center">
+              <Crown className="w-10 h-10 text-white mx-auto mb-2" />
+              <h2 className="text-xl font-extrabold text-white">Fame4Help Premium</h2>
+              <p className="text-white/80 text-sm mt-1">Wyróżnij swoje ogłoszenie i zdobądź więcej zgłoszeń</p>
+            </div>
+
+            <div className="p-6">
+              {/* Benefits */}
+              <div className="space-y-2 mb-5">
+                {["Ogłoszenie na szczycie listy dla wszystkich", "Ciemna karta z kolorowym gradientem", "Złota korona PREMIUM", "30 dni wyróżnienia"].map(b => (
+                  <div key={b} className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="text-sm text-gray-700">{b}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Color picker */}
+              <p className="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Kolor wyróżnienia</p>
+              <div className="flex gap-2 mb-5">
+                {["#FF1493","#FF8C00","#8B5CF6","#3B82F6","#10B981","#F43F5E","#FBBF24","#06B6D4"].map(c => (
+                  <button
+                    key={c}
+                    onClick={() => setSelectedColor(c)}
+                    className="w-8 h-8 rounded-full transition-transform flex-shrink-0"
+                    style={{
+                      backgroundColor: c,
+                      transform: selectedColor === c ? "scale(1.25)" : "scale(1)",
+                      boxShadow: selectedColor === c ? `0 0 0 3px white, 0 0 0 5px ${c}` : "none",
+                    }}
+                  />
+                ))}
+              </div>
+
+              {/* Preview */}
+              <div className="rounded-2xl p-4 mb-5 text-white" style={{
+                background: `linear-gradient(135deg, #1a1a1a 0%, #1a1a1a 60%, ${selectedColor}40 100%)`
+              }}>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-amber-400 text-[10px] font-bold uppercase tracking-wider">PREMIUM</span>
+                </div>
+                <p className="font-bold text-sm truncate">{campaign?.title}</p>
+                <p className="text-white/60 text-xs mt-0.5">Podgląd karty</p>
+              </div>
+
+              {/* Price + CTA */}
+              <button
+                disabled={premiumPending}
+                onClick={async () => {
+                  setPremiumPending(true);
+                  try {
+                    if (isNativeiOS()) {
+                      // ── APPLE IAP (natywna appka iOS) ──
+                      const ok = await purchasePremiumIAP(params.id!, selectedColor);
+                      if (ok) {
+                        toast({ title: "🎉 Premium aktywowane!", description: "Twoje ogłoszenie jest teraz wyróżnione." });
+                        queryClient.invalidateQueries({ queryKey: ["campaign", params.id] });
+                        setShowPremiumModal(false);
+                      }
+                    } else {
+                      // ── STRIPE (web / PWA) ──
+                      const res = await api.createPremiumCheckout({ campaignId: params.id!, premiumColor: selectedColor });
+                      if (res.activated) {
+                        toast({ title: "🎉 Premium aktywowane!", description: "Twoje ogłoszenie jest teraz wyróżnione." });
+                        queryClient.invalidateQueries({ queryKey: ["campaign", params.id] });
+                        setShowPremiumModal(false);
+                      } else if (res.url) {
+                        window.location.href = res.url;
+                      }
+                    }
+                  } catch (err: any) {
+                    toast({ title: "Błąd", description: err.message, variant: "destructive" });
+                  } finally {
+                    setPremiumPending(false);
+                  }
+                }}
+                className="w-full py-4 rounded-2xl font-extrabold text-white text-lg flex items-center justify-center gap-2 disabled:opacity-60"
+                style={{ background: `linear-gradient(135deg, #F59E0B, ${selectedColor})` }}
+              >
+                {premiumPending ? (
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <Crown className="w-5 h-5" />
+                    Aktywuj Premium — {priceString}
+                  </>
+                )}
+              </button>
+
+              <p className="text-center text-xs text-gray-400 mt-3">Jednorazowa płatność · 30 dni · Bez subskrypcji</p>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

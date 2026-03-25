@@ -92,6 +92,10 @@ export const api = {
   getUserReviews: (userId: string) => fetchAPI(`/api/reviews/user/${userId}`),
   canReview: (applicationId: string) => fetchAPI(`/api/reviews/can-review/${applicationId}`),
 
+  // Stripe Payments
+  createPremiumCheckout: (data: { campaignId: string; premiumColor: string }) =>
+    fetchAPI("/api/stripe/create-checkout", { method: "POST", body: JSON.stringify(data) }),
+
   // Account
   deleteAccount: () => fetchAPI("/api/users/me", { method: "DELETE" }),
 

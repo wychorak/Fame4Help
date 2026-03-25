@@ -1,3 +1,4 @@
+import express from "express";
 import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
@@ -10,6 +11,11 @@ import MemoryStore from "memorystore";
 import multer from "multer";
 import { supabaseAdmin } from "./supabase";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
+import Stripe from "stripe";
+
+const stripe = process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes('WSTAW')
+  ? new Stripe(process.env.STRIPE_SECRET_KEY)
+  : null;
 
 declare module "express-session" {
   interface SessionData {
@@ -928,6 +934,85 @@ export async function registerRoutes(
       return res.status(400).json({ message: err.message });
     }
     next(err);
+  });
+
+  // ─── STRIPE PAYMENT ROUTES ────────────────────────────────────────────────
+
+  // Webhook musi być PRZED express.json() więc rejestrujemy go tutaj z raw body
+  app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
+    if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
+      return res.status(503).json({ message: "Stripe nie skonfigurowany" });
+    }
+    const sig = req.headers["stripe-signature"] as string;
+    let event: Stripe.Event;
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+    } catch (err: any) {
+      return res.status(400).json({ message: `Webhook error: ${err.message}` });
+    }
+
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const campaignId = session.metadata?.campaign_id;
+      const premiumColor = session.metadata?.premium_color || "#FF1493";
+      if (campaignId) {
+        await supabaseAdmin.from("campaigns").update({
+          is_premium: true,
+          premium_color: premiumColor,
+        }).eq("id", campaignId);
+      }
+    }
+    res.json({ received: true });
+  });
+
+  // Stwórz sesję Stripe Checkout
+  app.post("/api/stripe/create-checkout", requireAuth, async (req, res) => {
+    if (!stripe) {
+      // TRYB TESTOWY bez Stripe — od razu aktywuj premium
+      const { campaignId, premiumColor } = req.body;
+      if (!campaignId) return res.status(400).json({ message: "Brak campaignId" });
+      const campaign = await storage.getCampaign(campaignId);
+      if (!campaign || campaign.brand_id !== req.session.userId) {
+        return res.status(403).json({ message: "Brak dostępu" });
+      }
+      await supabaseAdmin.from("campaigns").update({
+        is_premium: true,
+        premium_color: premiumColor || "#FF1493",
+      }).eq("id", campaignId);
+      return res.json({ url: null, activated: true });
+    }
+
+    const { campaignId, premiumColor } = req.body;
+    if (!campaignId) return res.status(400).json({ message: "Brak campaignId" });
+
+    const campaign = await storage.getCampaign(campaignId);
+    if (!campaign || campaign.brand_id !== req.session.userId) {
+      return res.status(403).json({ message: "Brak dostępu" });
+    }
+
+    const appUrl = process.env.APP_URL || "http://localhost:5001";
+    const checkoutSession = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [{
+        price_data: {
+          currency: "pln",
+          product_data: {
+            name: "Fame4Help Premium",
+            description: `Wyróżnienie ogłoszenia "${campaign.title}" przez 30 dni`,
+            images: ["https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png"],
+          },
+          unit_amount: 4900, // 49.00 zł w groszach
+        },
+        quantity: 1,
+      }],
+      mode: "payment",
+      metadata: { campaign_id: campaignId, premium_color: premiumColor || "#FF1493" },
+      success_url: `${appUrl}/campaign/${campaignId}?premium_success=1`,
+      cancel_url: `${appUrl}/campaign/${campaignId}?premium_cancelled=1`,
+      locale: "pl",
+    });
+
+    res.json({ url: checkoutSession.url, activated: false });
   });
 
   return httpServer;
