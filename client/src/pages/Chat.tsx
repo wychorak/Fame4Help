@@ -103,7 +103,7 @@ export default function Chat() {
   });
 
   const respondMutation = useMutation({
-    mutationFn: (status: "accepted" | "declined") => api.respondToRequest(messageRequestStatus?.id, status),
+    mutationFn: (status: "accepted" | "declined") => api.respondToRequest(messageRequestStatus?.id ?? "", status),
     onSuccess: (_, status) => {
       toast({
         title: status === "accepted" ? "Zaakceptowano!" : "Odrzucono",

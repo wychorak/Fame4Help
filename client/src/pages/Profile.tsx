@@ -100,7 +100,7 @@ export default function Profile() {
   const { data: myApplications } = useQuery({
     queryKey: ["myApplications"],
     queryFn: api.getMyApplications,
-    enabled: isOwnProfile && !isBrand && !!profileUser?.id,
+    enabled: isOwnProfile && profileUser?.role !== "brand" && !!profileUser?.id,
   });
 
   const { data: reviews = [] } = useQuery({
