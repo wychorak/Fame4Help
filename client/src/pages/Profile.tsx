@@ -143,7 +143,7 @@ export default function Profile() {
 
   return (
     <div className="flex flex-col min-h-full w-full bg-white relative">
-      <div className="relative h-56 bg-gray-100">
+      <div className="relative h-56 bg-gray-100 -mt-10 pt-10">
         <div className="w-full h-full" style={{
           background: isBrand
             ? 'linear-gradient(135deg, rgba(139,92,246,0.25) 0%, rgba(168,85,247,0.15) 50%, rgba(139,92,246,0.05) 100%)'
