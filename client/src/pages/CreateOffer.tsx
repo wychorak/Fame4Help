@@ -314,7 +314,7 @@ export default function CreateOffer() {
                     <div className="flex-1 text-left min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-base font-bold text-gray-900">Premium</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white whitespace-nowrap">39 zł</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white whitespace-nowrap">49 zł</span>
                       </div>
                       <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">Czarna karta z koroną na szczycie tablicy</p>
                     </div>
