@@ -61,12 +61,17 @@ export default function Auth() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
+          <img
+            src="https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png"
+            alt="Fame4Help"
+            className="w-16 h-16 object-contain mb-4"
+          />
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             {isLogin ? "Witaj ponownie" : "Utwórz konto"}
           </h1>
           <p className="text-gray-500 leading-relaxed text-sm">
-            {isLogin 
-              ? "Zaloguj się, aby uzyskać dostęp do swoich współprac i wiadomości." 
+            {isLogin
+              ? "Zaloguj się, aby uzyskać dostęp do swoich współprac i wiadomości."
               : "Dołącz do najlepszej platformy łączącej marki z twórcami."}
           </p>
         </motion.div>

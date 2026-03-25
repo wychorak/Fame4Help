@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronRight, Megaphone, Users, Star, Zap } from "lucide-react";
+import { ChevronRight, Megaphone, Users, Star } from "lucide-react";
+
+const LOGO = "https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png";
 
 const slides = [
   {
-    icon: Zap,
+    logo: true,
     color: "#8ACE00",
     bg: "from-[#8ACE00]/10 to-[#8ACE00]/5",
     title: "Witaj w Fame4Help!",
@@ -37,6 +39,7 @@ const slides = [
 export default function Onboarding() {
   const [current, setCurrent] = useState(0);
   const [, setLocation] = useLocation();
+  const touchStartX = useRef<number | null>(null);
 
   const finish = () => {
     localStorage.setItem("f4h_onboarding_done", "1");
@@ -48,11 +51,30 @@ export default function Onboarding() {
     else finish();
   };
 
+  const prev = () => {
+    if (current > 0) setCurrent(c => c - 1);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) diff > 0 ? next() : prev();
+    touchStartX.current = null;
+  };
+
   const slide = slides[current];
-  const Icon = slide.icon;
+  const Icon = (slide as any).icon;
 
   return (
-    <div className="flex flex-col h-full w-full bg-white relative overflow-hidden">
+    <div
+      className="flex flex-col h-full w-full bg-white relative overflow-hidden"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Skip */}
       <button
         onClick={finish}
@@ -71,9 +93,13 @@ export default function Onboarding() {
           transition={{ duration: 0.3 }}
           className="flex flex-col items-center justify-center flex-1 px-8 pt-16 pb-8"
         >
-          {/* Icon circle */}
-          <div className={`w-32 h-32 rounded-[40px] bg-gradient-to-br ${slide.bg} flex items-center justify-center mb-10 shadow-sm`}>
-            <Icon className="w-14 h-14" style={{ color: slide.color }} />
+          {/* Logo lub ikona */}
+          <div className={`w-32 h-32 rounded-[40px] bg-gradient-to-br ${slide.bg} flex items-center justify-center mb-10 shadow-sm overflow-hidden`}>
+            {(slide as any).logo ? (
+              <img src={LOGO} alt="Fame4Help" className="w-24 h-24 object-contain" />
+            ) : (
+              <Icon className="w-14 h-14" style={{ color: slide.color }} />
+            )}
           </div>
 
           <h1 className="text-[28px] font-extrabold text-gray-900 text-center leading-tight mb-4">
