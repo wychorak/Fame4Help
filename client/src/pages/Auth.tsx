@@ -62,7 +62,7 @@ export default function Auth() {
           className="mb-8"
         >
           <img
-            src="https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png"
+            src="/logo.png"
             alt="Fame4Help"
             className="w-16 h-16 object-contain mb-4"
           />

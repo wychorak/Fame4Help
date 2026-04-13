@@ -4,29 +4,28 @@ A premium mobile marketplace connecting emerging brands with influencers and con
 
 ## Tech Stack
 - **Frontend**: React + TypeScript, Vite, TailwindCSS v4, Framer Motion, Wouter routing, date-fns
-- **Backend**: Express.js, Supabase (PostgreSQL), Express Sessions
-- **Auth**: Email/password with bcryptjs, express-session with connect-pg-simple
-- **Database**: Supabase PostgreSQL via @supabase/supabase-js client
+- **Backend**: Express.js, Google Firebase (Firestore + Storage), Express Sessions
+- **Auth**: Email/password with bcryptjs, express-session with MemoryStore
 
 ## Database
-Supabase PostgreSQL. Tables: users, campaigns, applications, messages, favorites.
-Session store and blocks table use Replit's built-in PostgreSQL (DATABASE_URL).
-Blocks table is auto-created on startup.
+Cloud Firestore collections mirror the previous relational model: `users`, `campaigns`, `applications`, `messages`, `favorites`, `message_requests`, `blocks`, `reviews`. Session state is in-memory (MemoryStore).
 
 ## Environment Variables
-- `SUPABASE_URL` - Supabase project URL
-- `SUPABASE_ANON_KEY` - Supabase anon/public key
-- `SUPABASE_PUBLISHABLE_KEY` - Supabase publishable key
-- `SUPABASE_SECRET_KEY` - Supabase secret key
-- `DATABASE_URL` - Replit PostgreSQL (used for session store only)
+- `FIREBASE_PROJECT_ID` — GCP project ID
+- `FIREBASE_CLIENT_EMAIL` — Service account email
+- `FIREBASE_PRIVATE_KEY` — Service account private key (use `\n` for newlines in env)
+- `FIREBASE_STORAGE_BUCKET` — GCS bucket for avatar/portfolio uploads (often `project-id.appspot.com`)
+- `GOOGLE_APPLICATION_CREDENTIALS` — Alternative: path to a service account JSON file
+- `STRIPE_CHECKOUT_LOGO_URL` — Optional absolute URL for Stripe Checkout product image
+- `DATABASE_URL` — Optional; legacy Drizzle/Replit Postgres if used elsewhere
 
 ## Project Structure
 - `client/src/pages/` - All page components (Splash, RoleSelection, Auth, Home, Profile, CreateOffer, Messages, Chat, Search, Settings, Support, CreateProfile, CampaignDetail, Terms, Privacy)
 - `client/src/components/` - Shared components (MobileLayout, BottomNav, UI components)
 - `client/src/hooks/` - Custom hooks (useAuth, use-toast, use-mobile)
 - `client/src/lib/` - API client, query client, utils
-- `server/supabase.ts` - Supabase client initialization
-- `server/storage.ts` - SupabaseStorage class implementing IStorage interface
+- `server/firebase.ts` - Firebase Admin initialization
+- `server/storage.ts` - Firestore-backed storage implementing `IStorage`
 - `server/routes.ts` - Express API routes with snake_case to camelCase conversion
 - `shared/schema.ts` - Drizzle schema definitions and Zod validation
 
