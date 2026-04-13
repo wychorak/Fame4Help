@@ -14,10 +14,16 @@ Cloud Firestore collections mirror the previous relational model: `users`, `camp
 - `FIREBASE_PROJECT_ID` — GCP project ID
 - `FIREBASE_CLIENT_EMAIL` — Service account email
 - `FIREBASE_PRIVATE_KEY` — Service account private key (use `\n` for newlines in env)
-- `FIREBASE_STORAGE_BUCKET` — GCS bucket for avatar/portfolio uploads (often `project-id.appspot.com`)
+- `FIREBASE_STORAGE_BUCKET` — GCS bucket for avatar/portfolio uploads (Firebase Console often shows e.g. `project-id.firebasestorage.app`; must match your bucket)
 - `GOOGLE_APPLICATION_CREDENTIALS` — Alternative: path to a service account JSON file
 - `STRIPE_CHECKOUT_LOGO_URL` — Optional absolute URL for Stripe Checkout product image
 - `DATABASE_URL` — Optional; legacy Drizzle/Replit Postgres if used elsewhere
+
+## iOS (Capacitor)
+
+- **Bundle ID** must match Firebase: `com.fame4help.com` (see `capacitor.config.ts` `appId`).
+- After `npx cap add ios`, copy or keep `ios/App/App/GoogleService-Info.plist` in the Xcode target.
+- **Team ID** (`PJ752P5779` in Apple Developer) is set in Xcode signing, not in this plist.
 
 ## Project Structure
 - `client/src/pages/` - All page components (Splash, RoleSelection, Auth, Home, Profile, CreateOffer, Messages, Chat, Search, Settings, Support, CreateProfile, CampaignDetail, Terms, Privacy)

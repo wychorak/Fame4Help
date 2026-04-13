@@ -9,9 +9,9 @@ workflows:
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.fame4help.app
+        bundle_identifier: com.fame4help.com
       vars:
-        BUNDLE_ID: com.fame4help.app
+        BUNDLE_ID: com.fame4help.com
         APP_STORE_APP_ID: "WSTAW_APP_ID_Z_APP_STORE_CONNECT"
       node: 20.11.0
       xcode: latest

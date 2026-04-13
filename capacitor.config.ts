@@ -1,7 +1,8 @@
 import { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.fame4help.app",
+  // Must match Firebase Console iOS app Bundle ID and GoogleService-Info.plist
+  appId: "com.fame4help.com",
   appName: "Fame4Help",
   webDir: "dist/public",
   server: {
