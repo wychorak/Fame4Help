@@ -31,6 +31,13 @@ Note: There are 4 pre-existing TypeScript errors in the codebase (in `CreateOffe
 npm run build
 ```
 
+### Starting without a database
+To boot the dev server without real database credentials (frontend-only development):
+```bash
+SUPABASE_URL=https://placeholder.supabase.co SUPABASE_ANON_KEY=placeholder SUPABASE_SECRET_KEY=placeholder npm run dev
+```
+The server starts, Vite serves the React frontend, and all client-side features (routing, forms, validation, static pages) work. API calls that touch the database will return errors.
+
 ### Key caveats
 - The Vite config conditionally loads Replit plugins only when `REPL_ID` is set — these are safely skipped in non-Replit environments.
 - `nanoid` is used in `server/vite.ts` but is only available as a transitive dependency (via Vite). It is not listed in `package.json` directly.
