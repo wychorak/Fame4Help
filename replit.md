@@ -11,11 +11,16 @@ A premium mobile marketplace connecting emerging brands with influencers and con
 Cloud Firestore collections mirror the previous relational model: `users`, `campaigns`, `applications`, `messages`, `favorites`, `message_requests`, `blocks`, `reviews`. Session state is in-memory (MemoryStore).
 
 ## Environment Variables
-- `FIREBASE_PROJECT_ID` — GCP project ID
+- `FIREBASE_PROJECT_ID` — GCP project ID (e.g. `fame4help`)
 - `FIREBASE_CLIENT_EMAIL` — Service account email
 - `FIREBASE_PRIVATE_KEY` — Service account private key (use `\n` for newlines in env)
-- `FIREBASE_STORAGE_BUCKET` — GCS bucket for avatar/portfolio uploads (Firebase Console often shows e.g. `project-id.firebasestorage.app`; must match your bucket)
-- `GOOGLE_APPLICATION_CREDENTIALS` — Alternative: path to a service account JSON file
+- `FIREBASE_STORAGE_BUCKET` — Bucket for uploads (Console often shows `fame4help.firebasestorage.app`; set this if it is not `project-id.appspot.com`)
+- `GOOGLE_APPLICATION_CREDENTIALS` — Absolute path to the downloaded service account JSON (Firebase Console → Project settings → Service accounts → Generate new private key)
+- `FIREBASE_SERVICE_ACCOUNT_PATH` — Relative or absolute path to the same JSON (alternative to env var above)
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — Entire JSON as a single-line string (for hosts that only support env vars)
+- **Local dev:** you can save the key file as `fame4help-firebase-adminsdk.json` in the repo root (gitignored). The server loads it automatically.
+
+`GoogleService-Info.plist` is for the **iOS app only**. The Node server needs the **service account JSON** to read/write Firestore — the plist does not replace it.
 - `STRIPE_CHECKOUT_LOGO_URL` — Optional absolute URL for Stripe Checkout product image
 - `DATABASE_URL` — Optional; legacy Drizzle/Replit Postgres if used elsewhere
 

@@ -5,3 +5,5 @@ server/public
 vite.config.ts.*
 *.tar.gz
 .env
+fame4help-firebase-adminsdk.json
+*-firebase-adminsdk*.json
