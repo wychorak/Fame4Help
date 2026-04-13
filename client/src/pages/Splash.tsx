@@ -32,7 +32,7 @@ export default function Splash() {
         className="w-40 h-40 bg-white shadow-ios-lg rounded-[32px] flex items-center justify-center p-2 mb-6"
       >
         <img 
-          src="https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/ChatGPT%20Image%206%20mar%202026,%2016_57_33.png" 
+          src="/splash-hero.png" 
           alt="Fame4Help Logo" 
           className="w-full h-full object-contain"
         />

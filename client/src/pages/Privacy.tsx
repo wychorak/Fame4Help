@@ -57,7 +57,7 @@ export default function Privacy() {
         <section className="bg-white p-6 rounded-[24px] shadow-ios border border-gray-100/50">
           <h2 className="text-lg font-bold text-gray-900 mb-3" data-testid="header-section-6">6. Usługi podmiotów trzecich</h2>
           <p className="text-[15px] text-gray-600 leading-relaxed">
-            Korzystamy z usług Supabase do przechowywania danych i uwierzytelniania. Twoje dane mogą być przekazywane dostawcom usług technologicznych wyłącznie w zakresie niezbędnym do działania platformy.
+            Korzystamy z usług Google Firebase do przechowywania danych. Twoje dane mogą być przekazywane dostawcom usług technologicznych wyłącznie w zakresie niezbędnym do działania platformy.
           </p>
         </section>
 

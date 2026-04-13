@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, Megaphone, Users, Star } from "lucide-react";
 
-const LOGO = "https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png";
+const LOGO = "/logo.png";
 
 const slides = [
   {

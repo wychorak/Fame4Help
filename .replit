@@ -49,7 +49,8 @@ mockupState = "FULLSTACK"
 [userenv]
 
 [userenv.shared]
-SUPABASE_URL = "https://ztudtvxiyctrpccukziv.supabase.co"
-SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0dWR0dnhpeWN0cnBjY3Vreml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI4MTQyNjYsImV4cCI6MjA4ODM5MDI2Nn0.4VGxf4Vcrf925Q0aR_b4apy2qklzdJZ-k9dWC0qJ6Ro"
-SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bX4qXnnWhv-0gal-WT02Dw_EsZbMSYO"
-SUPABASE_SECRET_KEY = "sb_secret_A0qLJsx5XAuRnCaOkhC-NQ_P7kwBT_7"
+# Firebase Admin (set in deployment secrets; see replit.md)
+FIREBASE_PROJECT_ID = ""
+FIREBASE_CLIENT_EMAIL = ""
+FIREBASE_PRIVATE_KEY = ""
+FIREBASE_STORAGE_BUCKET = ""

@@ -351,7 +351,7 @@ export default function CreateOffer() {
                             className={`group relative w-10 h-10 rounded-xl transition-all ${premiumColor === c.color ? 'ring-2 ring-offset-2 scale-110' : 'hover:scale-105'}`}
                             style={{
                               background: `linear-gradient(135deg, ${c.color}, ${c.color}dd)`,
-                              ringColor: c.color,
+                              boxShadow: premiumColor === c.color ? `0 0 0 2px ${c.color}` : undefined,
                             }}
                           >
                             {premiumColor === c.color && (

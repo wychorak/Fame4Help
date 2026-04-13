@@ -1,7 +1,7 @@
 import express from "express";
 import type { Express } from "express";
 import { type Server } from "http";
-import { storage } from "./storage";
+import { storage, uploadBufferPublic } from "./storage";
 import { registerSchema, loginSchema, insertMessageSchema, updateProfileSchema } from "@shared/schema";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
@@ -9,7 +9,6 @@ import crypto from "crypto";
 import session from "express-session";
 import MemoryStore from "memorystore";
 import multer from "multer";
-import { supabaseAdmin } from "./supabase";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
 import Stripe from "stripe";
 
@@ -175,10 +174,10 @@ export async function registerRoutes(
       if (user) {
         const token = crypto.randomBytes(32).toString("hex");
         const expires = new Date(Date.now() + 60 * 60 * 1000); // 1h
-        await supabaseAdmin.from("users").update({
+        await storage.updateUserAuthFields(user.id, {
           reset_token: token,
           reset_token_expires_at: expires.toISOString(),
-        }).eq("id", user.id);
+        });
         await sendPasswordResetEmail(email.trim(), token);
       }
       res.json({ ok: true });
@@ -193,23 +192,19 @@ export async function registerRoutes(
       if (!token || !password) return res.status(400).json({ message: "Token i hasło są wymagane" });
       if (password.length < 8) return res.status(400).json({ message: "Hasło musi mieć minimum 8 znaków" });
 
-      const { data: user } = await supabaseAdmin
-        .from("users")
-        .select("id, reset_token_expires_at")
-        .eq("reset_token", token)
-        .single();
+      const user = await storage.findUserByResetToken(token);
 
       if (!user) return res.status(400).json({ message: "Nieprawidłowy lub wygasły link" });
-      if (new Date(user.reset_token_expires_at) < new Date()) {
+      if (new Date(user.reset_token_expires_at!) < new Date()) {
         return res.status(400).json({ message: "Link wygasł. Wyślij nowe żądanie resetowania." });
       }
 
       const hashed = await bcrypt.hash(password, 10);
-      await supabaseAdmin.from("users").update({
+      await storage.updateUserAuthFields(user.id, {
         password: hashed,
         reset_token: null,
         reset_token_expires_at: null,
-      }).eq("id", user.id);
+      });
 
       res.json({ ok: true });
     } catch (err: any) {
@@ -222,18 +217,14 @@ export async function registerRoutes(
       const { token } = req.query as { token: string };
       if (!token) return res.status(400).json({ message: "Token jest wymagany" });
 
-      const { data: user } = await supabaseAdmin
-        .from("users")
-        .select("id")
-        .eq("email_verify_token", token)
-        .single();
+      const user = await storage.findUserByVerifyToken(token);
 
       if (!user) return res.status(400).json({ message: "Nieprawidłowy link weryfikacyjny" });
 
-      await supabaseAdmin.from("users").update({
+      await storage.updateUserAuthFields(user.id, {
         is_email_verified: true,
         email_verify_token: null,
-      }).eq("id", user.id);
+      });
 
       res.json({ ok: true });
     } catch (err: any) {
@@ -287,14 +278,7 @@ export async function registerRoutes(
   app.delete("/api/users/me", requireAuth, async (req, res) => {
     try {
       const userId = req.session.userId!;
-      // Usuń wszystkie dane użytkownika z Supabase
-      await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
-      await supabaseAdmin.from("applications").delete().eq("influencer_id", userId);
-      await supabaseAdmin.from("campaigns").delete().eq("brand_id", userId);
-      await supabaseAdmin.from("favorites").delete().eq("user_id", userId);
-      await supabaseAdmin.from("message_requests").delete().or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
-      await supabaseAdmin.from("blocks").delete().or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
-      await supabaseAdmin.from("users").delete().eq("id", userId);
+      await storage.deleteAllUserData(userId);
       req.session.destroy(() => {});
       res.json({ message: "Konto zostało usunięte" });
     } catch (err: any) {
@@ -528,11 +512,8 @@ export async function registerRoutes(
       }
 
       // Check blocks
-      const { data: blockRows } = await supabaseAdmin.from("blocks")
-        .select("id")
-        .or(`and(blocker_id.eq.${req.session.userId!},blocked_id.eq.${receiverId}),and(blocker_id.eq.${receiverId},blocked_id.eq.${req.session.userId!})`)
-        .limit(1);
-      if ((blockRows || []).length > 0) {
+      const reqBlocked = await storage.hasBlockBetween(req.session.userId!, receiverId);
+      if (reqBlocked) {
         return res.status(403).json({ message: "Nie możesz wysłać prośby do tego użytkownika." });
       }
 
@@ -639,10 +620,7 @@ export async function registerRoutes(
   // ============ MESSAGES ============
   app.get("/api/messages/conversations", requireAuth, async (req, res) => {
     const convos = await storage.getConversations(req.session.userId!);
-    const { data: blockRows } = await supabaseAdmin.from("blocks")
-      .select("blocker_id, blocked_id")
-      .or(`blocker_id.eq.${req.session.userId!},blocked_id.eq.${req.session.userId!}`);
-    const blockedIds = new Set((blockRows || []).map((r: any) => r.blocker_id === req.session.userId! ? r.blocked_id : r.blocker_id));
+    const blockedIds = await storage.getBlockPeerIds(req.session.userId!);
     const filtered = convos.filter((c: any) => !blockedIds.has(c.user.id));
     res.json(convertKeys(filtered.map((c: any) => {
       const { password: _, ...user } = c.user;
@@ -669,11 +647,8 @@ export async function registerRoutes(
 
       const receiverId = parsed.data.receiverId;
 
-      const { data: blockRows } = await supabaseAdmin.from("blocks")
-        .select("id")
-        .or(`and(blocker_id.eq.${req.session.userId!},blocked_id.eq.${receiverId}),and(blocker_id.eq.${receiverId},blocked_id.eq.${req.session.userId!})`)
-        .limit(1);
-      if ((blockRows || []).length > 0) {
+      const msgBlocked = await storage.hasBlockBetween(req.session.userId!, receiverId);
+      if (msgBlocked) {
         return res.status(403).json({ message: "Nie możesz wysłać wiadomości do tego użytkownika." });
       }
 
@@ -702,10 +677,7 @@ export async function registerRoutes(
       const blockedId = req.params.userId;
       if (blockerId === blockedId) return res.status(400).json({ message: "Nie możesz zablokować siebie" });
 
-      await supabaseAdmin.from("blocks").upsert(
-        { blocker_id: blockerId, blocked_id: blockedId },
-        { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true }
-      );
+      await storage.upsertBlock(blockerId, blockedId);
       await storage.blockUser(blockerId, blockedId);
       res.json({ blocked: true });
     } catch (err: any) {
@@ -716,11 +688,8 @@ export async function registerRoutes(
   app.get("/api/blocks/check/:userId", requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     const otherId = req.params.userId;
-    const { data: rows } = await supabaseAdmin.from("blocks")
-      .select("id")
-      .or(`and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`)
-      .limit(1);
-    res.json({ blocked: (rows || []).length > 0 });
+    const blocked = await storage.hasBlockBetween(userId, otherId);
+    res.json({ blocked });
   });
 
   // ============ FAVORITES ============
@@ -778,19 +747,12 @@ export async function registerRoutes(
       const ext = req.file.mimetype.split("/")[1] === "jpeg" ? "jpg" : req.file.mimetype.split("/")[1];
       const fileName = `${userId}-${Date.now()}.${ext}`;
 
-      const { error } = await supabaseAdmin.storage
-        .from("avatars")
-        .upload(fileName, req.file.buffer, {
-          contentType: req.file.mimetype,
-          upsert: true,
-        });
-
-      if (error) {
-        return res.status(500).json({ message: `Upload failed: ${error.message}` });
+      let avatarUrl: string;
+      try {
+        avatarUrl = await uploadBufferPublic(`avatars/${fileName}`, req.file.buffer, req.file.mimetype);
+      } catch (e: any) {
+        return res.status(500).json({ message: `Upload failed: ${e.message || String(e)}` });
       }
-
-      const { data: publicData } = supabaseAdmin.storage.from("avatars").getPublicUrl(fileName);
-      const avatarUrl = publicData.publicUrl;
 
       const user = await storage.updateUser(userId, { avatar: avatarUrl });
       if (!user) return res.status(404).json({ message: "User not found" });
@@ -821,19 +783,12 @@ export async function registerRoutes(
       const ext = req.file.mimetype.split("/")[1] === "jpeg" ? "jpg" : req.file.mimetype.split("/")[1];
       const fileName = `portfolio-${userId}-${Date.now()}.${ext}`;
 
-      const { error } = await supabaseAdmin.storage
-        .from("avatars")
-        .upload(fileName, req.file.buffer, {
-          contentType: req.file.mimetype,
-          upsert: true,
-        });
-
-      if (error) {
-        return res.status(500).json({ message: `Upload failed: ${error.message}` });
+      let imageUrl: string;
+      try {
+        imageUrl = await uploadBufferPublic(`avatars/${fileName}`, req.file.buffer, req.file.mimetype);
+      } catch (e: any) {
+        return res.status(500).json({ message: `Upload failed: ${e.message || String(e)}` });
       }
-
-      const { data: publicData } = supabaseAdmin.storage.from("avatars").getPublicUrl(fileName);
-      const imageUrl = publicData.publicUrl;
 
       const newPosts = [...currentPosts, { image: imageUrl }];
       const updated = await storage.updateUser(userId, { achievements: newPosts });
@@ -875,20 +830,23 @@ export async function registerRoutes(
       if (rating < 1 || rating > 5) return res.status(400).json({ message: "Ocena musi być między 1 a 5" });
       if (req.session.userId === reviewedId) return res.status(400).json({ message: "Nie możesz ocenić siebie" });
 
-      const { data, error } = await supabaseAdmin.from("reviews").insert({
-        reviewer_id: req.session.userId,
-        reviewed_id: reviewedId,
-        campaign_id: campaignId || null,
-        application_id: applicationId || null,
-        rating,
-        comment: comment?.trim() || null,
-      }).select().single();
-
-      if (error) {
-        if (error.code === "23505") return res.status(409).json({ message: "Już oceniłeś tę współpracę" });
-        throw new Error(error.message);
+      try {
+        const uid = req.session.userId!;
+        const data = await storage.insertReview({
+          reviewer_id: uid,
+          reviewed_id: reviewedId,
+          campaign_id: campaignId || null,
+          application_id: applicationId || null,
+          rating,
+          comment: comment?.trim() || null,
+        });
+        res.status(201).json(convertKeys(data));
+      } catch (err: any) {
+        if (err?.code === "ALREADY_EXISTS" || String(err?.message || "").includes("ALREADY_REVIEWED")) {
+          return res.status(409).json({ message: "Już oceniłeś tę współpracę" });
+        }
+        throw err;
       }
-      res.status(201).json(convertKeys(data));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -896,12 +854,7 @@ export async function registerRoutes(
 
   app.get("/api/reviews/user/:userId", async (req, res) => {
     try {
-      const { data, error } = await supabaseAdmin
-        .from("reviews")
-        .select("*, reviewer:reviewer_id(id, name, username, avatar)")
-        .eq("reviewed_id", req.params.userId)
-        .order("created_at", { ascending: false });
-      if (error) throw new Error(error.message);
+      const data = await storage.listReviewsForUser(req.params.userId);
       res.json(convertKeys(data));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -910,14 +863,11 @@ export async function registerRoutes(
 
   app.get("/api/reviews/can-review/:applicationId", requireAuth, async (req, res) => {
     try {
-      const { data: app } = await supabaseAdmin.from("applications").select("*").eq("id", req.params.applicationId).single();
-      if (!app) return res.json({ canReview: false });
-      // Only accepted applications can be reviewed, and only by participants
-      const isParticipant = app.user_id === req.session.userId || app.brand_id === req.session.userId;
-      if (!isParticipant || app.status !== "accepted") return res.json({ canReview: false });
-      // Check if already reviewed
-      const { data: existing } = await supabaseAdmin.from("reviews").select("id").eq("reviewer_id", req.session.userId).eq("application_id", req.params.applicationId).maybeSingle();
-      res.json({ canReview: !existing, alreadyReviewed: !!existing });
+      const { canReview, alreadyReviewed } = await storage.getReviewEligibility(
+        req.params.applicationId,
+        req.session.userId!,
+      );
+      res.json({ canReview, alreadyReviewed });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -956,10 +906,7 @@ export async function registerRoutes(
       const campaignId = session.metadata?.campaign_id;
       const premiumColor = session.metadata?.premium_color || "#FF1493";
       if (campaignId) {
-        await supabaseAdmin.from("campaigns").update({
-          is_premium: true,
-          premium_color: premiumColor,
-        }).eq("id", campaignId);
+        await storage.setCampaignPremium(campaignId, premiumColor);
       }
     }
     res.json({ received: true });
@@ -975,10 +922,7 @@ export async function registerRoutes(
       if (!campaign || campaign.brand_id !== req.session.userId) {
         return res.status(403).json({ message: "Brak dostępu" });
       }
-      await supabaseAdmin.from("campaigns").update({
-        is_premium: true,
-        premium_color: premiumColor || "#FF1493",
-      }).eq("id", campaignId);
+      await storage.setCampaignPremium(campaignId, premiumColor || "#FF1493");
       return res.json({ url: null, activated: true });
     }
 
@@ -991,16 +935,19 @@ export async function registerRoutes(
     }
 
     const appUrl = process.env.APP_URL || "http://localhost:5001";
+    const productData: Stripe.Checkout.SessionCreateParams.LineItem.PriceData.ProductData = {
+      name: "Fame4Help Premium",
+      description: `Wyróżnienie ogłoszenia "${campaign.title}" przez 30 dni`,
+    };
+    if (process.env.STRIPE_CHECKOUT_LOGO_URL) {
+      productData.images = [process.env.STRIPE_CHECKOUT_LOGO_URL];
+    }
     const checkoutSession = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [{
         price_data: {
           currency: "pln",
-          product_data: {
-            name: "Fame4Help Premium",
-            description: `Wyróżnienie ogłoszenia "${campaign.title}" przez 30 dni`,
-            images: ["https://ztudtvxiyctrpccukziv.supabase.co/storage/v1/object/public/APP%20LOGO/boldlogo.png"],
-          },
+          product_data: productData,
           unit_amount: 4900, // 49.00 zł w groszach
         },
         quantity: 1,

@@ -186,7 +186,10 @@ export default function Settings() {
                     </div>
                     {item.type === "toggle" ? (
                       <div
-                        onClick={(e) => { e.stopPropagation(); ('onToggle' in item && item.onToggle) && item.onToggle(); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if ('onToggle' in item && typeof item.onToggle === 'function') item.onToggle();
+                        }}
                         className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 ${('value' in item && item.value) ? 'bg-primary' : 'bg-gray-200'}`}
                       >
                         <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${('value' in item && item.value) ? 'translate-x-6' : 'translate-x-0'}`} />
