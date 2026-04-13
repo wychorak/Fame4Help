@@ -11,15 +11,10 @@ npm run dev
 ```
 This starts Express + Vite dev middleware on port 5000 (configurable via `PORT` env var). Both the API and the React frontend are served from the same process.
 
-### Required environment variables
-The app **requires** Supabase credentials to function:
-- `SUPABASE_URL` — Supabase project URL
-- `SUPABASE_ANON_KEY` — Supabase anonymous/public key
-- `SUPABASE_SECRET_KEY` — Supabase service role (admin) key
+### Environment variables
+The codebase currently references Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`) but **Supabase is being replaced** with an alternative database. Without a database backend wired up, the server boots and serves the frontend but data operations will fail.
 
-Without these, the server boots and serves the frontend, but all API calls involving data will fail.
-
-### Optional environment variables
+Other optional env vars:
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — Stripe payments (gracefully disabled when absent)
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` — Email (falls back to console logging)
 - `DATABASE_URL` — Only needed for `npm run db:push` (Drizzle schema push)
