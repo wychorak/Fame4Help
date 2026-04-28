@@ -9,16 +9,12 @@ import crypto from "crypto";
 import session from "express-session";
 import MemoryStore from "memorystore";
 import multer from "multer";
-import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
-import Stripe from "stripe";
-
-const stripe = process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes('WSTAW')
-  ? new Stripe(process.env.STRIPE_SECRET_KEY)
-  : null;
+import { sendPasswordResetEmail, sendSupportReportEmail, sendVerificationEmail } from "./email";
 
 declare module "express-session" {
   interface SessionData {
     userId: string;
+    onboardingDone?: boolean;
   }
 }
 
@@ -67,16 +63,36 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
+function sanitizeUserForSession(user: any) {
+  if (!user) return user;
+  const {
+    password: _password,
+    reset_token: _resetToken,
+    reset_token_expires_at: _resetTokenExpiresAt,
+    email_verify_token: _emailVerifyToken,
+    ...safeUser
+  } = user;
+  return safeUser;
+}
+
+function sanitizeUserForPublicProfile(user: any) {
+  const safeSessionUser = sanitizeUserForSession(user);
+  if (!safeSessionUser) return safeSessionUser;
+  const { email: _email, ...safePublicUser } = safeSessionUser;
+  return safePublicUser;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   const MemStore = MemoryStore(session);
+  const sessionSecret = process.env.SESSION_SECRET || "dev-secret-only";
 
   app.use(
     session({
       store: new MemStore({ checkPeriod: 86400000 }), // czyści wygasłe sesje co 24h
-      secret: process.env.SESSION_SECRET || "dev-secret-only",
+      secret: sessionSecret,
       resave: false,
       saveUninitialized: false,
       rolling: true,
@@ -88,6 +104,67 @@ export async function registerRoutes(
       },
     })
   );
+
+  app.get("/api/bootstrap", async (req, res) => {
+    try {
+      let onboardingDone = !!req.session?.onboardingDone;
+      if (req.session?.userId) {
+        const u = await storage.getUser(req.session.userId);
+        if (u?.onboarding_completed) onboardingDone = true;
+      }
+      res.json({ onboardingDone });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/support/report", async (req, res) => {
+    try {
+      const reportType = req.body?.reportType;
+      const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+      const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+      const reportedUserId = typeof req.body?.reportedUserId === "string" ? req.body.reportedUserId.trim() : "";
+      const reportedUserName = typeof req.body?.reportedUserName === "string" ? req.body.reportedUserName.trim() : "";
+
+      if (!["user", "help", "general"].includes(reportType)) {
+        return res.status(400).json({ message: "Nieprawidłowy typ zgłoszenia" });
+      }
+      if (!message) {
+        return res.status(400).json({ message: "Opis zgłoszenia jest wymagany" });
+      }
+      if (message.length > 1000) {
+        return res.status(400).json({ message: "Opis zgłoszenia jest zbyt długi (max 1000 znaków)" });
+      }
+
+      const currentUser = req.session?.userId ? await storage.getUser(req.session.userId) : null;
+
+      await sendSupportReportEmail({
+        reportType,
+        reason: reason || undefined,
+        reportedUserId: reportedUserId || undefined,
+        reportedUserName: reportedUserName || undefined,
+        senderName: currentUser?.name || undefined,
+        senderEmail: currentUser?.email || undefined,
+        message,
+      });
+
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Nie udało się wysłać zgłoszenia" });
+    }
+  });
+
+  app.post("/api/onboarding/complete", async (req, res) => {
+    try {
+      req.session.onboardingDone = true;
+      if (req.session.userId) {
+        await storage.updateUser(req.session.userId, { onboarding_completed: true });
+      }
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
 
   // ============ AUTH ============
   const loginLimiter = rateLimit({
@@ -129,8 +206,7 @@ export async function registerRoutes(
       sendVerificationEmail(email, verifyToken).catch(() => {});
 
       req.session.userId = user.id;
-      const { password: _, ...safeUser } = user;
-      res.status(201).json(convertKeys(safeUser));
+      res.status(201).json(convertKeys(sanitizeUserForSession(user)));
     } catch (err: any) {
       res.status(500).json({ message: err.message || "Registration failed" });
     }
@@ -152,8 +228,7 @@ export async function registerRoutes(
       if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
       req.session.userId = user.id;
-      const { password: _, ...safeUser } = user;
-      res.json(convertKeys(safeUser));
+      res.json(convertKeys(sanitizeUserForSession(user)));
     } catch (err: any) {
       res.status(500).json({ message: err.message || "Login failed" });
     }
@@ -236,16 +311,14 @@ export async function registerRoutes(
     if (!req.session?.userId) return res.status(401).json({ message: "Not authenticated" });
     const user = await storage.getUser(req.session.userId);
     if (!user) return res.status(401).json({ message: "Not authenticated" });
-    const { password: _, ...safeUser } = user;
-    res.json(convertKeys(safeUser));
+    res.json(convertKeys(sanitizeUserForSession(user)));
   });
 
   // ============ USERS ============
   app.get("/api/users/:id", async (req, res) => {
     const user = await storage.getUser(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
-    const { password: _, ...safeUser } = user;
-    res.json(convertKeys(safeUser));
+    res.json(convertKeys(sanitizeUserForPublicProfile(user)));
   });
 
   app.patch("/api/users/me", requireAuth, async (req, res) => {
@@ -268,8 +341,7 @@ export async function registerRoutes(
 
       const user = await storage.updateUser(req.session.userId!, updateData);
       if (!user) return res.status(404).json({ message: "User not found" });
-      const { password: _, ...safeUser } = user;
-      res.json(convertKeys(safeUser));
+      res.json(convertKeys(sanitizeUserForSession(user)));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -289,7 +361,7 @@ export async function registerRoutes(
   app.get("/api/users", async (req, res) => {
     const { q, role } = req.query;
     const results = await storage.searchUsers(String(q || ""), role ? String(role) : undefined);
-    res.json(convertKeys(results.map(({ password: _, ...u }: any) => u)));
+    res.json(convertKeys(results.map((u: any) => sanitizeUserForPublicProfile(u))));
   });
 
   // ============ CAMPAIGNS ============
@@ -300,7 +372,7 @@ export async function registerRoutes(
       compensationType: type ? String(type) : undefined,
     });
     res.json(convertKeys(result.map((c: any) => {
-      const { password: _, ...brand } = c.brand;
+      const brand = sanitizeUserForPublicProfile(c.brand);
       return enrichCampaign({ ...c, brand });
     })));
   });
@@ -319,13 +391,13 @@ export async function registerRoutes(
     const campaign = await storage.getCampaign(req.params.id);
     if (!campaign) return res.status(404).json({ message: "Campaign not found" });
     const brandUser = await storage.getUser(campaign.brand_id);
-    const { password: _, ...brand } = brandUser || {} as any;
+    const brand = sanitizeUserForPublicProfile(brandUser || {} as any);
     res.json(convertKeys(enrichCampaign({ ...campaign, brand })));
   });
 
   app.post("/api/campaigns", requireAuth, async (req, res) => {
     try {
-      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers, durationDays, isPremium, premiumColor } = req.body;
+      const { title, description, categories, requirements, compensationType, compensationValue, compensationDescription, image, minFollowers, durationDays } = req.body;
       if (!title || !description || !compensationType) {
         return res.status(400).json({ message: "Title, description and compensation type are required" });
       }
@@ -346,8 +418,6 @@ export async function registerRoutes(
         image: image || null,
         duration_days: days || null,
         expires_at: expiresAt || null,
-        is_premium: isPremium || false,
-        premium_color: isPremium && premiumColor ? premiumColor : null,
       });
       res.status(201).json(convertKeys(campaign));
     } catch (err: any) {
@@ -363,7 +433,7 @@ export async function registerRoutes(
         return res.status(403).json({ message: "Nie masz uprawnień do edycji tego ogłoszenia" });
       }
 
-      const { title, description, categories, requirements, compensationType, compensationValue, minFollowers, durationDays, isPremium, premiumColor } = req.body;
+      const { title, description, categories, requirements, compensationType, compensationValue, minFollowers, durationDays } = req.body;
 
       const days = durationDays ? parseInt(durationDays) : null;
       const expiresAt = (days && days > 0 && days <= 30)
@@ -382,8 +452,6 @@ export async function registerRoutes(
         image: campaign.image,
         duration_days: days || null,
         expires_at: expiresAt || null,
-        is_premium: isPremium || false,
-        premium_color: isPremium && premiumColor ? premiumColor : null,
       });
       res.json(convertKeys(updated));
     } catch (err: any) {
@@ -453,8 +521,7 @@ export async function registerRoutes(
     }
     const apps = await storage.getApplicationsByCampaign(req.params.campaignId);
     res.json(convertKeys(apps.map((a: any) => {
-      const { password: _, ...inf } = a.influencer;
-      return { ...a, influencer: inf };
+      return { ...a, influencer: sanitizeUserForPublicProfile(a.influencer) };
     })));
   });
 
@@ -556,8 +623,7 @@ export async function registerRoutes(
       for (const r of requests) {
         const sender = await storage.getUser(r.sender_id);
         if (sender) {
-          const { password: _, ...safeSender } = sender;
-          enriched.push({ ...r, sender: safeSender });
+          enriched.push({ ...r, sender: sanitizeUserForPublicProfile(sender) });
         }
       }
       res.json(convertKeys(enriched));
@@ -623,7 +689,7 @@ export async function registerRoutes(
     const blockedIds = await storage.getBlockPeerIds(req.session.userId!);
     const filtered = convos.filter((c: any) => !blockedIds.has(c.user.id));
     res.json(convertKeys(filtered.map((c: any) => {
-      const { password: _, ...user } = c.user;
+      const user = sanitizeUserForPublicProfile(c.user);
       return { ...c, user };
     })));
   });
@@ -756,8 +822,7 @@ export async function registerRoutes(
 
       const user = await storage.updateUser(userId, { avatar: avatarUrl });
       if (!user) return res.status(404).json({ message: "User not found" });
-      const { password: _, ...safeUser } = user;
-      res.json(convertKeys(safeUser));
+      res.json(convertKeys(sanitizeUserForSession(user)));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -775,26 +840,24 @@ export async function registerRoutes(
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      const currentPosts = (user.achievements as any[]) || [];
-      if (currentPosts.length >= 3) {
+      const currentPhotos = Array.isArray(user.photos) ? user.photos : [];
+      if (currentPhotos.length >= 3) {
         return res.status(400).json({ message: "Maksymalnie 3 zdjęcia w portfolio" });
       }
 
       const ext = req.file.mimetype.split("/")[1] === "jpeg" ? "jpg" : req.file.mimetype.split("/")[1];
-      const fileName = `portfolio-${userId}-${Date.now()}.${ext}`;
+      const fileName = `${userId}-${Date.now()}.${ext}`;
 
       let imageUrl: string;
       try {
-        imageUrl = await uploadBufferPublic(`avatars/${fileName}`, req.file.buffer, req.file.mimetype);
+        imageUrl = await uploadBufferPublic(`portfolio/${fileName}`, req.file.buffer, req.file.mimetype);
       } catch (e: any) {
         return res.status(500).json({ message: `Upload failed: ${e.message || String(e)}` });
       }
 
-      const newPosts = [...currentPosts, { image: imageUrl }];
-      const updated = await storage.updateUser(userId, { achievements: newPosts });
+      const updated = await storage.updateUser(userId, { photos: [...currentPhotos, imageUrl] });
       if (!updated) return res.status(404).json({ message: "User not found" });
-      const { password: _, ...safeUser } = updated;
-      res.json(convertKeys(safeUser));
+      res.json(convertKeys(sanitizeUserForSession(updated)));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -807,16 +870,14 @@ export async function registerRoutes(
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      const currentPosts = (user.achievements as any[]) || [];
-      if (index < 0 || index >= currentPosts.length) {
+      const currentPhotos = Array.isArray(user.photos) ? user.photos : [];
+      if (index < 0 || index >= currentPhotos.length) {
         return res.status(400).json({ message: "Invalid index" });
       }
 
-      const newPosts = currentPosts.filter((_: any, i: number) => i !== index);
-      const updated = await storage.updateUser(userId, { achievements: newPosts });
+      const updated = await storage.updateUser(userId, { photos: currentPhotos.filter((_: any, i: number) => i !== index) });
       if (!updated) return res.status(404).json({ message: "User not found" });
-      const { password: _, ...safeUser } = updated;
-      res.json(convertKeys(safeUser));
+      res.json(convertKeys(sanitizeUserForSession(updated)));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -884,82 +945,6 @@ export async function registerRoutes(
       return res.status(400).json({ message: err.message });
     }
     next(err);
-  });
-
-  // ─── STRIPE PAYMENT ROUTES ────────────────────────────────────────────────
-
-  // Webhook musi być PRZED express.json() więc rejestrujemy go tutaj z raw body
-  app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
-    if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
-      return res.status(503).json({ message: "Stripe nie skonfigurowany" });
-    }
-    const sig = req.headers["stripe-signature"] as string;
-    let event: Stripe.Event;
-    try {
-      event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
-    } catch (err: any) {
-      return res.status(400).json({ message: `Webhook error: ${err.message}` });
-    }
-
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const campaignId = session.metadata?.campaign_id;
-      const premiumColor = session.metadata?.premium_color || "#FF1493";
-      if (campaignId) {
-        await storage.setCampaignPremium(campaignId, premiumColor);
-      }
-    }
-    res.json({ received: true });
-  });
-
-  // Stwórz sesję Stripe Checkout
-  app.post("/api/stripe/create-checkout", requireAuth, async (req, res) => {
-    if (!stripe) {
-      // TRYB TESTOWY bez Stripe — od razu aktywuj premium
-      const { campaignId, premiumColor } = req.body;
-      if (!campaignId) return res.status(400).json({ message: "Brak campaignId" });
-      const campaign = await storage.getCampaign(campaignId);
-      if (!campaign || campaign.brand_id !== req.session.userId) {
-        return res.status(403).json({ message: "Brak dostępu" });
-      }
-      await storage.setCampaignPremium(campaignId, premiumColor || "#FF1493");
-      return res.json({ url: null, activated: true });
-    }
-
-    const { campaignId, premiumColor } = req.body;
-    if (!campaignId) return res.status(400).json({ message: "Brak campaignId" });
-
-    const campaign = await storage.getCampaign(campaignId);
-    if (!campaign || campaign.brand_id !== req.session.userId) {
-      return res.status(403).json({ message: "Brak dostępu" });
-    }
-
-    const appUrl = process.env.APP_URL || "http://localhost:5001";
-    const productData: Stripe.Checkout.SessionCreateParams.LineItem.PriceData.ProductData = {
-      name: "Fame4Help Premium",
-      description: `Wyróżnienie ogłoszenia "${campaign.title}" przez 30 dni`,
-    };
-    if (process.env.STRIPE_CHECKOUT_LOGO_URL) {
-      productData.images = [process.env.STRIPE_CHECKOUT_LOGO_URL];
-    }
-    const checkoutSession = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [{
-        price_data: {
-          currency: "pln",
-          product_data: productData,
-          unit_amount: 4900, // 49.00 zł w groszach
-        },
-        quantity: 1,
-      }],
-      mode: "payment",
-      metadata: { campaign_id: campaignId, premium_color: premiumColor || "#FF1493" },
-      success_url: `${appUrl}/campaign/${campaignId}?premium_success=1`,
-      cancel_url: `${appUrl}/campaign/${campaignId}?premium_cancelled=1`,
-      locale: "pl",
-    });
-
-    res.json({ url: checkoutSession.url, activated: false });
   });
 
   return httpServer;

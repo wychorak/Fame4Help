@@ -135,7 +135,7 @@ export default function Settings() {
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-4 pb-3 px-4 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+      <div className="pt-2 pb-3 px-4 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
         <button onClick={() => setLocation("/profile")} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors bg-white shadow-sm">
           <ChevronLeft className="w-6 h-6 text-gray-700" />
         </button>
@@ -145,7 +145,7 @@ export default function Settings() {
 
       {/* User info card */}
       {user && (
-        <div className="mx-4 mt-5 mb-2 bg-white rounded-[20px] p-4 border border-gray-100 shadow-sm flex items-center gap-3">
+        <div className="mx-4 mt-4 mb-2 bg-white rounded-[20px] p-4 border border-gray-100 shadow-sm flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg flex-shrink-0 overflow-hidden">
             {user.avatar
               ? <img src={user.avatar} alt="" className="w-full h-full object-cover" />
@@ -159,10 +159,10 @@ export default function Settings() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 pb-12">
+      <div className="flex-1 overflow-y-auto px-4 py-3.5 pb-10">
         {settingsGroups.map((group, i) => (
-          <div key={i} className="mb-6">
-            <h3 className="text-xs font-bold text-gray-400 mb-3 px-2 tracking-wider">{group.title}</h3>
+          <div key={i} className="mb-5">
+            <h3 className="text-xs font-bold text-gray-400 mb-2.5 px-2 tracking-wider">{group.title}</h3>
             <div className="bg-white rounded-[24px] shadow-ios overflow-hidden border border-gray-100/50">
               {group.items.map((item, j) => (
                 <div key={j} className="relative">
@@ -171,7 +171,7 @@ export default function Settings() {
                       if ('href' in item && item.href) setLocation(item.href);
                       if ('onToggle' in item && item.onToggle) item.onToggle();
                     }}
-                    className="flex items-center justify-between p-4 bg-white hover:bg-gray-50/50 transition-colors cursor-pointer"
+                    className="flex items-center justify-between p-3.5 bg-white hover:bg-gray-50/50 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.color}`}>
@@ -211,7 +211,7 @@ export default function Settings() {
 
         <button
           onClick={() => logout.mutate()}
-          className="w-full mt-2 p-4 bg-white rounded-[24px] shadow-ios border border-red-100 flex items-center justify-center gap-2 hover:bg-red-50/50 transition-colors"
+          className="w-full mt-1.5 p-3.5 bg-white rounded-[24px] shadow-ios border border-red-100 flex items-center justify-center gap-2 hover:bg-red-50/50 transition-colors"
         >
           <LogOut className="w-5 h-5 text-red-500" />
           <span className="font-bold text-red-500">Wyloguj się</span>

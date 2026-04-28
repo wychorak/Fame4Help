@@ -12,7 +12,7 @@ workflows:
         bundle_identifier: com.fame4help.app
       vars:
         BUNDLE_ID: com.fame4help.app
-        APP_STORE_APP_ID: "WSTAW_APP_ID_Z_APP_STORE_CONNECT"
+        APP_STORE_APP_ID: "6762141684"
       node: 20.11.0
       xcode: latest
       cocoapods: default

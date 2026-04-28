@@ -1,16 +1,31 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
+import { api } from "@/lib/api";
 
 export default function Splash() {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const done = localStorage.getItem("f4h_onboarding_done");
-      setLocation(done ? "/role" : "/onboarding");
-    }, 2500);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    (async () => {
+      try {
+        if (localStorage.getItem("f4h_onboarding_done") === "1") {
+          await api.completeOnboarding();
+          localStorage.removeItem("f4h_onboarding_done");
+        }
+        const boot = await api.getBootstrap();
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 2500));
+        if (cancelled) return;
+        setLocation(boot.onboardingDone ? "/role" : "/onboarding");
+      } catch {
+        if (!cancelled) setLocation("/onboarding");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [setLocation]);
 
   return (

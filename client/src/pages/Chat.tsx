@@ -203,7 +203,16 @@ export default function Chat() {
     if (canChat) {
       return (
         <form onSubmit={handleSend} className="flex items-center gap-2">
-          <button type="button" className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
+          <button
+            type="button"
+            onClick={() =>
+              toast({
+                title: "Wkrótce",
+                description: "Wysyłanie zdjęć w czacie dodamy w kolejnej aktualizacji.",
+              })
+            }
+            className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+          >
             <ImageIcon className="w-5 h-5" />
           </button>
           <div className="flex-1 relative">
@@ -365,7 +374,7 @@ export default function Chat() {
 
   return (
     <div className="chat-page-root">
-      <div className="pt-4 pb-3 px-4 flex items-center justify-between bg-white/95 backdrop-blur-xl z-20 border-b border-gray-100 shadow-sm flex-shrink-0">
+      <div className="pt-2 pb-3 px-4 flex items-center justify-between bg-white/95 backdrop-blur-xl z-20 border-b border-gray-100 shadow-sm flex-shrink-0">
         <div className="flex items-center gap-3">
           <button onClick={() => setLocation("/messages")} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors -ml-2">
             <ChevronLeft className="w-6 h-6 text-gray-700" />
@@ -415,13 +424,13 @@ export default function Chat() {
         </div>
       )}
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 py-6 flex flex-col gap-4 min-h-0">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3 min-h-0">
         {messages.length === 0 && !contextLoading && !requestLoading && renderEmptyState()}
 
         <AnimatePresence initial={false}>
           {Object.entries(groupedMessages).map(([date, msgs]) => (
-            <div key={date} className="flex flex-col gap-4">
-              <div className="flex justify-center my-2">
+            <div key={date} className="flex flex-col gap-3">
+              <div className="flex justify-center my-1.5">
                 <span className="px-3 py-1 bg-gray-200/50 text-gray-500 text-[10px] font-bold rounded-full uppercase tracking-wider">
                   {date}
                 </span>
@@ -436,7 +445,7 @@ export default function Chat() {
                       key={msg.id}
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="self-center w-full max-w-[90%] my-2"
+                      className="self-center w-full max-w-[90%] my-1.5"
                     >
                       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 text-center shadow-sm">
                         <p className="text-sm text-gray-800 font-medium leading-relaxed">
@@ -453,7 +462,7 @@ export default function Chat() {
                 return (
                   <motion.div
                     key={msg.id}
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     className={`flex flex-col max-w-[80%] ${isMe ? 'self-end items-end' : 'self-start items-start'}`}
                   >
@@ -475,7 +484,7 @@ export default function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="bg-white px-4 py-3 border-t border-gray-100 flex-shrink-0">
+      <div className="bg-white px-4 py-2.5 border-t border-gray-100 flex-shrink-0">
         {renderBottomBar()}
       </div>
 

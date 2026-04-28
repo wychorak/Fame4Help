@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import type { Query } from "firebase-admin/firestore";
-import { db, bucket } from "./firebase";
+import { db, bucket, getStorageBucketCandidates } from "./firebase";
 
 export interface IStorage {
   getUser(id: string): Promise<any | undefined>;
@@ -64,7 +64,6 @@ export interface IStorage {
   findUserByResetToken(token: string): Promise<{ id: string; reset_token_expires_at?: string } | undefined>;
   findUserByVerifyToken(token: string): Promise<{ id: string } | undefined>;
   deleteAllUserData(userId: string): Promise<void>;
-  setCampaignPremium(campaignId: string, premiumColor: string): Promise<void>;
 }
 
 function id() {
@@ -91,7 +90,11 @@ export class FirebaseStorage implements IStorage {
 
   async createUser(user: any) {
     const docId = id();
-    const row = { ...user, id: docId };
+    const row = {
+      ...user,
+      id: docId,
+      onboarding_completed: user.onboarding_completed ?? false,
+    };
     await db.collection("users").doc(docId).set(row);
     return row;
   }
@@ -246,25 +249,34 @@ export class FirebaseStorage implements IStorage {
 
     if (allMessages.length === 0) return [];
 
+    const unreadCountByUser = new Map<string, number>();
+    for (const msg of allMessages) {
+      if (msg.sender_id !== userId && !msg.read) {
+        unreadCountByUser.set(msg.sender_id, (unreadCountByUser.get(msg.sender_id) || 0) + 1);
+      }
+    }
+
     const conversationMap = new Map<string, { lastMessage: any; unreadCount: number }>();
     for (const msg of allMessages) {
       const otherId = msg.sender_id === userId ? msg.receiver_id : msg.sender_id;
       if (!conversationMap.has(otherId)) {
-        const unreadCount = allMessages.filter((m: any) => m.sender_id === otherId && !m.read).length;
+        const unreadCount = unreadCountByUser.get(otherId) || 0;
         conversationMap.set(otherId, { lastMessage: msg, unreadCount });
       }
     }
 
-    const result: any[] = [];
-    for (const [otherId, data] of Array.from(conversationMap.entries())) {
-      const userSnap = await db.collection("users").doc(otherId).get();
-      const user = userSnap.data();
-      if (user) {
+    const entries = Array.from(conversationMap.entries());
+    const conversations = await Promise.all(
+      entries.map(async ([otherId, data]) => {
+        const userSnap = await db.collection("users").doc(otherId).get();
+        const user = userSnap.data();
+        if (!user) return null;
         const acceptedApp = await this.getAcceptedApplicationBetween(userId, otherId);
-        result.push({ user, ...data, campaignTitle: acceptedApp?.campaign?.title || null });
-      }
-    }
-    return result;
+        return { user, ...data, campaignTitle: acceptedApp?.campaign?.title || null };
+      }),
+    );
+
+    return conversations.filter(Boolean) as any[];
   }
 
   async getMessages(userId1: string, userId2: string) {
@@ -727,24 +739,80 @@ export class FirebaseStorage implements IStorage {
     await db.collection("users").doc(userId).delete();
   }
 
-  async setCampaignPremium(campaignId: string, premiumColor: string) {
-    await db.collection("campaigns").doc(campaignId).update({
-      is_premium: true,
-      premium_color: premiumColor,
-    });
-  }
 }
 
 export const storage = new FirebaseStorage();
 
+async function uploadBufferToSupabasePublic(path: string, buffer: Buffer, contentType: string): Promise<string> {
+  const baseUrl = process.env.SUPABASE_URL?.trim();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const bucketName = process.env.SUPABASE_STORAGE_BUCKET?.trim() || "public";
+
+  if (!baseUrl || !serviceRoleKey) {
+    throw new Error("Supabase Storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
+  }
+
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
+  const encodedPath = path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  const uploadUrl = `${normalizedBaseUrl}/storage/v1/object/${bucketName}/${encodedPath}`;
+
+  const response = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${serviceRoleKey}`,
+      apikey: serviceRoleKey,
+      "Content-Type": contentType,
+      "x-upsert": "true",
+    },
+    body: buffer,
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(`Supabase upload failed (${response.status}): ${errorBody || response.statusText}`);
+  }
+
+  return `${normalizedBaseUrl}/storage/v1/object/public/${bucketName}/${encodedPath}`;
+}
+
 /** Public URL for an object uploaded to the default Firebase Storage bucket */
 export async function uploadBufferPublic(path: string, buffer: Buffer, contentType: string): Promise<string> {
-  const file = bucket().file(path);
-  await file.save(buffer, {
-    contentType,
-    resumable: false,
-    metadata: { cacheControl: "public, max-age=31536000" },
-  });
-  await file.makePublic();
-  return `https://storage.googleapis.com/${bucket().name}/${encodeURI(path)}`;
+  const bucketCandidates = getStorageBucketCandidates();
+  let lastError: unknown;
+
+  for (const bucketName of bucketCandidates) {
+    try {
+      const selectedBucket = bucket(bucketName);
+      const file = selectedBucket.file(path);
+      await file.save(buffer, {
+        contentType,
+        resumable: false,
+        metadata: { cacheControl: "public, max-age=31536000" },
+      });
+      await file.makePublic();
+      return `https://storage.googleapis.com/${selectedBucket.name}/${encodeURI(path)}`;
+    } catch (error) {
+      lastError = error;
+      const message = String((error as any)?.message || "");
+      if (
+        message.includes("bucket does not exist") ||
+        message.includes("The specified bucket does not exist")
+      ) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  try {
+    return await uploadBufferToSupabasePublic(path, buffer, contentType);
+  } catch (supabaseError) {
+    if (lastError instanceof Error) {
+      throw new Error(`${lastError.message} | Supabase fallback failed: ${(supabaseError as Error).message}`);
+    }
+    throw supabaseError;
+  }
 }

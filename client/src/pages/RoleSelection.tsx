@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { UserCircle, Briefcase, ChevronRight } from "lucide-react";
+import { APP_LOGO_URL } from "@/lib/branding";
 
 export default function RoleSelection() {
   const [, setLocation] = useLocation();
@@ -15,7 +16,7 @@ export default function RoleSelection() {
     >
       <div className="mt-8 mb-10 text-center">
         <img 
-          src="/logo.png"
+          src={APP_LOGO_URL}
           alt="Fame4Help Logo" 
           className="w-20 h-20 object-contain mx-auto mb-4 rounded-2xl shadow-ios"
         />

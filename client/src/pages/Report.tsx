@@ -4,6 +4,7 @@ import { ChevronLeft, Send, AlertTriangle, MessageSquare, User as UserIcon, Mail
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@/lib/api";
 
 const SUPPORT_EMAIL = "fame4helpsupport@gmail.com";
 
@@ -27,41 +28,42 @@ export default function Report() {
 
   const [selectedReason, setSelectedReason] = useState("");
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim()) {
       toast({ title: "Uzupełnij opis", description: "Napisz krótki opis problemu.", variant: "destructive" });
       return;
     }
-
-    const subjectMap: Record<string, string> = {
-      user: `[Zgłoszenie użytkownika] ${reportedUserName || ""}`,
-      help: `[Pomoc] Fame4Help`,
-      general: `[Zgłoszenie] Fame4Help`,
-    };
-
-    const subject = subjectMap[reportType] || subjectMap.general;
-
-    let body = "";
-    if (user?.name) body += `Nadawca: ${user.name}\n`;
-    if (user?.email) body += `Email: ${user.email}\n`;
-    if (reportedUserName) body += `Zgłoszony użytkownik: ${reportedUserName}\n`;
-    if (reportedUserId) body += `ID zgłoszonego: ${reportedUserId}\n`;
-    if (selectedReason) body += `Powód: ${selectedReason}\n`;
-    body += `\nWiadomość:\n${message.trim()}`;
-
-    const mailtoLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoLink;
-
-    toast({ title: "Otwieramy email", description: "Formularz został przekierowany do Twojej aplikacji mailowej." });
+    try {
+      setIsSubmitting(true);
+      await api.sendSupportReport({
+        reportType: reportType === "user" || reportType === "help" || reportType === "general" ? reportType : "general",
+        reportedUserId: reportedUserId || undefined,
+        reportedUserName: reportedUserName || undefined,
+        reason: selectedReason || undefined,
+        message: message.trim(),
+      });
+      setMessage("");
+      setSelectedReason("");
+      toast({ title: "Zgłoszenie wysłane", description: "Dziękujemy, odezwiemy się jak najszybciej." });
+    } catch (error: any) {
+      toast({
+        title: "Nie udało się wysłać",
+        description: error?.message || "Spróbuj ponownie za chwilę.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const title = reportType === "user" ? "Zgłoś użytkownika" : reportType === "help" ? "Centrum pomocy" : "Zgłoszenie";
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-4 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+      <div className="pt-2 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
         <button onClick={() => window.history.back()} className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100" data-testid="back-btn">
           <ChevronLeft className="w-5 h-5 text-gray-700" />
         </button>
@@ -160,18 +162,18 @@ export default function Report() {
         >
           <Button
             type="submit"
-            disabled={!message.trim()}
+            disabled={!message.trim() || isSubmitting}
             data-testid="submit-report"
             className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 hover:bg-gray-800 text-white shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Send className="w-5 h-5" />
-            Wyślij zgłoszenie
+            {isSubmitting ? "Wysyłanie..." : "Wyślij zgłoszenie"}
           </Button>
 
           <div className="mt-4 bg-amber-50 rounded-2xl p-4 border border-amber-100 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-700 leading-relaxed font-medium">
-              Po kliknięciu otworzy się Twoja aplikacja mailowa z wypełnionym zgłoszeniem. Wystarczy je wysłać. Odpowiemy najszybciej jak to możliwe.
+              Twoje zgłoszenie trafi bezpośrednio do naszego zespołu. Odpowiemy najszybciej jak to możliwe.
             </p>
           </div>
         </motion.div>

@@ -26,6 +26,9 @@ async function fetchAPI(url: string, options?: RequestInit) {
 }
 
 export const api = {
+  getBootstrap: () => fetchAPI("/api/bootstrap"),
+  completeOnboarding: () => fetchAPI("/api/onboarding/complete", { method: "POST" }),
+
   // Auth
   register: (data: { email: string; password: string; name: string; role: string }) =>
     fetchAPI("/api/auth/register", { method: "POST", body: JSON.stringify(data) }),
@@ -92,10 +95,6 @@ export const api = {
   getUserReviews: (userId: string) => fetchAPI(`/api/reviews/user/${userId}`),
   canReview: (applicationId: string) => fetchAPI(`/api/reviews/can-review/${applicationId}`),
 
-  // Stripe Payments
-  createPremiumCheckout: (data: { campaignId: string; premiumColor: string }) =>
-    fetchAPI("/api/stripe/create-checkout", { method: "POST", body: JSON.stringify(data) }),
-
   // Account
   deleteAccount: () => fetchAPI("/api/users/me", { method: "DELETE" }),
 
@@ -106,4 +105,13 @@ export const api = {
     fetchAPI("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) }),
   verifyEmail: (token: string) =>
     fetchAPI(`/api/auth/verify-email?token=${token}`, { method: "GET" }),
+
+  // Support
+  sendSupportReport: (data: {
+    reportType: "user" | "help" | "general";
+    reportedUserId?: string;
+    reportedUserName?: string;
+    reason?: string;
+    message: string;
+  }) => fetchAPI("/api/support/report", { method: "POST", body: JSON.stringify(data) }),
 };

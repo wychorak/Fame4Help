@@ -2,8 +2,8 @@ import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, Megaphone, Users, Star } from "lucide-react";
-
-const LOGO = "/logo.png";
+import { api } from "@/lib/api";
+import { APP_LOGO_URL } from "@/lib/branding";
 
 const slides = [
   {
@@ -41,8 +41,12 @@ export default function Onboarding() {
   const [, setLocation] = useLocation();
   const touchStartX = useRef<number | null>(null);
 
-  const finish = () => {
-    localStorage.setItem("f4h_onboarding_done", "1");
+  const finish = async () => {
+    try {
+      await api.completeOnboarding();
+    } catch {
+      // sesja / sieć — i tak idziemy dalej; Splash zsynchronuje przy kolejnym wejściu
+    }
     setLocation("/role");
   };
 
@@ -96,7 +100,7 @@ export default function Onboarding() {
           {/* Logo lub ikona */}
           <div className={`w-32 h-32 rounded-[40px] bg-gradient-to-br ${slide.bg} flex items-center justify-center mb-10 shadow-sm overflow-hidden`}>
             {(slide as any).logo ? (
-              <img src={LOGO} alt="Fame4Help" className="w-24 h-24 object-contain" />
+              <img src={APP_LOGO_URL} alt="Fame4Help" className="w-24 h-24 object-contain" />
             ) : (
               <Icon className="w-14 h-14" style={{ color: slide.color }} />
             )}

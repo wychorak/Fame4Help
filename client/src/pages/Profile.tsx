@@ -139,7 +139,14 @@ export default function Profile() {
     ...(isOwnProfile ? [{ key: "favorites", label: "Polubione" }] : []),
   ];
 
-  const portfolioPosts = (profileUser.achievements as any[]) || [];
+  const legacyPortfolioPosts = Array.isArray(profileUser.achievements)
+    ? (profileUser.achievements as any[])
+        .map((item: any) => (typeof item?.image === "string" ? item.image : null))
+        .filter(Boolean)
+    : [];
+  const portfolioPosts: string[] = Array.isArray(profileUser.photos) && profileUser.photos.length > 0
+    ? profileUser.photos
+    : legacyPortfolioPosts;
 
   return (
     <div className="flex flex-col min-h-full w-full bg-white relative -mt-10">
@@ -310,12 +317,12 @@ export default function Profile() {
 
               {portfolioPosts.length > 0 ? (
                 <div className={`grid gap-2 ${portfolioPosts.length === 1 ? 'grid-cols-1' : portfolioPosts.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                  {portfolioPosts.map((post: any, i: number) => (
+                  {portfolioPosts.map((postUrl: string, i: number) => (
                     <div key={i} className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 cursor-pointer" data-testid={`portfolio-post-${i}`}>
                       <img 
-                        src={post.image} 
+                        src={postUrl} 
                         alt="" 
-                        onClick={() => setSelectedPost({ ...post, index: i })}
+                        onClick={() => setSelectedPost({ image: postUrl, index: i })}
                         className="w-full h-full object-cover" 
                       />
                       {isOwnProfile && (

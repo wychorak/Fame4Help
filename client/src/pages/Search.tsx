@@ -75,7 +75,7 @@ export default function Search() {
   return (
     <div className="flex flex-col min-h-full w-full bg-[#F8F9FA] relative">
       {/* Header */}
-      <div className="pt-4 pb-2 px-5 bg-white z-10 sticky top-0 border-b border-gray-100">
+      <div className="pt-2 pb-2 px-5 bg-white z-10 sticky top-0 border-b border-gray-100">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-4">Szukaj</h1>
 
         <div className="flex gap-3 mb-4">

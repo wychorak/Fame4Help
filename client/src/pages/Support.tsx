@@ -8,7 +8,7 @@ export default function Support() {
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-4 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+      <div className="pt-2 pb-3 px-5 flex items-center gap-3 sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
         <button onClick={() => window.history.back()} className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-gray-100" data-testid="back-btn">
           <ChevronLeft className="w-5 h-5 text-gray-700" />
         </button>

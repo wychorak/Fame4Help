@@ -14,8 +14,8 @@ export function MobileLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full h-screen sm:h-[844px] sm:w-[390px] bg-white sm:rounded-[40px] sm:shadow-2xl overflow-hidden relative border-0 sm:border-[8px] sm:border-gray-900 flex flex-col">
+    <div className="min-h-dvh bg-gray-100 flex items-center justify-center p-0 sm:p-4">
+      <div className="w-full h-dvh sm:h-[844px] sm:w-[390px] bg-white sm:rounded-[40px] sm:shadow-2xl overflow-hidden relative border-0 sm:border-[8px] sm:border-gray-900 flex flex-col">
         <div className="hidden sm:flex justify-between items-center px-6 pt-3 pb-1 text-xs font-medium z-50 bg-transparent absolute top-0 w-full">
           <span>9:41</span>
           <div className="flex gap-1.5 items-center">
@@ -32,7 +32,7 @@ export function MobileLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto w-full relative" style={{ paddingTop: 0 }}>
+        <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full relative" style={{ paddingTop: 0 }}>
           <div className="hidden sm:block h-10 w-full flex-shrink-0 pointer-events-none" />
           {children}
         </div>

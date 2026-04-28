@@ -12,14 +12,14 @@ export function BottomNav() {
     queryKey: ["pending-requests-count"],
     queryFn: api.getPendingRequestsCount,
     enabled: !!user,
-    refetchInterval: 10000,
+    refetchInterval: 15000,
   });
 
   const { data: conversations = [] } = useQuery({
     queryKey: ["conversations"],
     queryFn: api.getConversations,
     enabled: !!user,
-    refetchInterval: 10000,
+    refetchInterval: 15000,
   });
 
   const unreadMessages = (conversations as any[]).reduce((sum: number, c: any) => sum + (c.unreadCount || 0), 0);

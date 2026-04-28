@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Backend uses Firebase Admin SDK, so client app can be denied by default.
+    // Open only the exact read/write paths if you later connect Firebase client SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

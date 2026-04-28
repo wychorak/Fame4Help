@@ -21,6 +21,7 @@ export default function Messages() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [activeFolder, setActiveFolder] = useState("Główny");
+  const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -28,14 +29,14 @@ export default function Messages() {
     queryKey: ["conversations"],
     queryFn: api.getConversations,
     enabled: !!user,
-    refetchInterval: 5000,
+    refetchInterval: 8000,
   });
 
   const { data: pendingRequests = [] } = useQuery({
     queryKey: ["pending-requests"],
     queryFn: api.getPendingRequests,
     enabled: !!user,
-    refetchInterval: 5000,
+    refetchInterval: 8000,
   });
 
   const respondMutation = useMutation({
@@ -55,17 +56,38 @@ export default function Messages() {
   });
 
   const pendingCount = pendingRequests.length;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredConversations = normalizedSearch
+    ? conversations.filter((convo: any) => {
+        const name = String(convo.user?.name || "").toLowerCase();
+        const username = String(convo.user?.username || "").toLowerCase();
+        const lastMessage = String(convo.lastMessage?.text || "").toLowerCase();
+        const campaignTitle = String(convo.campaignTitle || "").toLowerCase();
+        return (
+          name.includes(normalizedSearch) ||
+          username.includes(normalizedSearch) ||
+          lastMessage.includes(normalizedSearch) ||
+          campaignTitle.includes(normalizedSearch)
+        );
+      })
+    : conversations;
 
   return (
     <div className="flex flex-col min-h-full w-full bg-white relative">
-      <div className="pt-4 pb-2 px-5 bg-white z-10">
+      <div className="pt-2 pb-2 px-5 bg-white z-10">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-4">Wiadomości</h1>
 
         <div className="relative mb-4">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
             <SearchIcon className="h-4 w-4 text-gray-400" />
           </div>
-          <input type="text" placeholder="Szukaj konwersacji..." className="w-full h-10 bg-gray-100/80 border-transparent focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary rounded-xl text-sm pl-10 pr-4" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Szukaj konwersacji..."
+            className="w-full h-10 bg-gray-100/80 border-transparent focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary rounded-xl text-sm pl-10 pr-4"
+          />
         </div>
 
         <div className="flex gap-2">
@@ -88,14 +110,20 @@ export default function Messages() {
           <>
             {isLoading ? (
               <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
-            ) : conversations.length === 0 ? (
+            ) : filteredConversations.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40 text-center px-6">
                 <MessageCircle className="w-10 h-10 text-gray-200 mb-3" />
-                <p className="text-gray-400 font-medium">Brak wiadomości</p>
-                <p className="text-xs text-gray-400 mt-1">Rozpocznij konwersację z profilem twórcy lub marki</p>
+                <p className="text-gray-400 font-medium">
+                  {normalizedSearch ? "Brak wyników" : "Brak wiadomości"}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  {normalizedSearch
+                    ? "Spróbuj innej frazy wyszukiwania"
+                    : "Rozpocznij konwersację z profilem twórcy lub marki"}
+                </p>
               </div>
             ) : (
-              conversations.map((convo: any) => (
+              filteredConversations.map((convo: any) => (
                 <button key={convo.user.id} onClick={() => setLocation(`/chat/${convo.user.id}`)} className="w-full p-3 flex items-center gap-3 hover:bg-gray-50 rounded-2xl transition-colors text-left">
                   <div className="relative">
                     <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">

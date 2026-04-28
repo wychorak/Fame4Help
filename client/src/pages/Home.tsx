@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Filter, Heart, Tag, X, Send, Users, Clock, FileText, SlidersHorizontal, ChevronDown, UserPlus, Monitor, Crown, LayoutGrid, LayoutList, Check } from "lucide-react";
@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { getCategoryConfig, CATEGORY_CONFIG } from "@/lib/categoryConfig";
 import { getFollowersRangeIndex, FOLLOWERS_RANGES } from "@shared/schema";
+import { AdSlot } from "@/components/AdSlot";
 
 function parseCampaignMeta(offer: any) {
   const m = offer.campaignMeta || {};
@@ -75,15 +76,18 @@ export default function Home() {
   const [filterPlatform, setFilterPlatform] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
 
-  const activeFilterCount = [filterCategory, filterCompType, filterAvailable ? "x" : null, filterMinFollowers, filterPlatform].filter(Boolean).length;
+  const activeFilterCount = useMemo(
+    () => [filterCategory, filterCompType, filterAvailable ? "x" : null, filterMinFollowers, filterPlatform].filter(Boolean).length,
+    [filterCategory, filterCompType, filterAvailable, filterMinFollowers, filterPlatform]
+  );
 
-  const filterParams = (() => {
+  const filterParams = useMemo(() => {
     const p: any = {};
     if (filterCompType === "paid") p.type = "paid";
     if (filterCompType === "barter") p.type = "barter";
     if (filterCategory) p.category = filterCategory;
     return p;
-  })();
+  }, [filterCompType, filterCategory]);
 
   const { data: campaigns = [], isLoading } = useQuery({
     queryKey: ["campaigns", filterParams],
@@ -129,49 +133,53 @@ export default function Home() {
 
   const userRange = user?.socialLinks?.followersRange || null;
 
-  let filteredCampaigns = campaigns;
+  const sortedCampaigns = useMemo(() => {
+    let filteredCampaigns = campaigns;
 
-  if (filterAvailable && user) {
-    filteredCampaigns = filteredCampaigns.filter((c: any) => {
-      if (!c.minFollowers) return true;
-      return getFollowersRangeIndex(userRange) >= getFollowersRangeIndex(c.minFollowers);
-    });
-  }
-
-  if (filterMinFollowers) {
-    filteredCampaigns = filteredCampaigns.filter((c: any) => {
-      if (!c.minFollowers) return true;
-      return getFollowersRangeIndex(c.minFollowers) <= getFollowersRangeIndex(filterMinFollowers);
-    });
-  }
-
-  if (filterPlatform) {
-    filteredCampaigns = filteredCampaigns.filter((c: any) => {
-      const meta = parseCampaignMeta(c);
-      return meta.platforms && meta.platforms.includes(filterPlatform);
-    });
-  }
-
-  // Auto-ukryj oferty "tylko z konkretnych platform" jeśli twórca nie ma żadnej z wymaganych
-  if (user && user.role !== "brand") {
-    const userPlatformNames = (user.platforms || []).map((p: any) => p.name?.toLowerCase());
-    filteredCampaigns = filteredCampaigns.filter((c: any) => {
-      const meta = parseCampaignMeta(c);
-      if (!meta.platformOnly || !meta.platforms || meta.platforms.length === 0) return true;
-      // Twórca musi mieć przynajmniej jedną z wymaganych platform
-      return meta.platforms.some((p: string) => userPlatformNames.includes(p.toLowerCase()));
-    });
-  }
-
-  const sortedCampaigns = [...filteredCampaigns].sort((a: any, b: any) => {
-    // Premium zawsze na górze
-    if (a.isPremium && !b.isPremium) return -1;
-    if (!a.isPremium && b.isPremium) return 1;
-    if (sortBy === "popular") {
-      return (favCounts[b.id] || 0) - (favCounts[a.id] || 0);
+    if (filterAvailable && user) {
+      filteredCampaigns = filteredCampaigns.filter((c: any) => {
+        if (!c.minFollowers) return true;
+        return getFollowersRangeIndex(userRange) >= getFollowersRangeIndex(c.minFollowers);
+      });
     }
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
+
+    if (filterMinFollowers) {
+      filteredCampaigns = filteredCampaigns.filter((c: any) => {
+        if (!c.minFollowers) return true;
+        return getFollowersRangeIndex(c.minFollowers) <= getFollowersRangeIndex(filterMinFollowers);
+      });
+    }
+
+    if (filterPlatform) {
+      filteredCampaigns = filteredCampaigns.filter((c: any) => {
+        const meta = parseCampaignMeta(c);
+        return meta.platforms && meta.platforms.includes(filterPlatform);
+      });
+    }
+
+    // Auto-ukryj oferty "tylko z konkretnych platform" jeśli twórca nie ma żadnej z wymaganych
+    if (user && user.role !== "brand") {
+      const userPlatformNames = (user.platforms || []).map((p: any) => p.name?.toLowerCase());
+      filteredCampaigns = filteredCampaigns.filter((c: any) => {
+        const meta = parseCampaignMeta(c);
+        if (!meta.platformOnly || !meta.platforms || meta.platforms.length === 0) return true;
+        // Twórca musi mieć przynajmniej jedną z wymaganych platform
+        return meta.platforms.some((p: string) => userPlatformNames.includes(p.toLowerCase()));
+      });
+    }
+
+    return [...filteredCampaigns].sort((a: any, b: any) => {
+      if (sortBy === "popular") {
+        return (favCounts[b.id] || 0) - (favCounts[a.id] || 0);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [campaigns, favCounts, filterAvailable, filterMinFollowers, filterPlatform, sortBy, user, userRange]);
+
+  const displayCampaigns = useMemo(
+    () => sortedCampaigns.map((campaign: any) => ({ ...campaign, isPremium: false, premiumColor: null })),
+    [sortedCampaigns]
+  );
 
   const handleApplyClick = (campaignId: string, brandName: string) => {
     setApplyModal({ campaignId, brandName, isBrandApply: user?.role === 'brand' });
@@ -194,7 +202,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-7 pb-3 px-5 flex items-center justify-between sticky top-0 bg-[#F8F9FA] z-10 border-b border-gray-100/50" style={{paddingTop: '29px'}}>
+      <div className="pt-2 pb-3 px-5 flex items-center justify-between sticky top-0 bg-[#F8F9FA] z-10 border-b border-gray-100/50">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Odkrywaj</h1>
           <p className="text-xs font-medium text-gray-500">Najnowsze współprace</p>
@@ -455,12 +463,12 @@ export default function Home() {
         </div>
       )}
 
-      <div className="flex-1 px-5 pb-4 pt-3">
+      <div className="flex-1 px-5 pb-3 pt-2.5">
         {isLoading ? (
           <div className="flex justify-center py-16">
             <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
           </div>
-        ) : sortedCampaigns.length === 0 ? (
+        ) : displayCampaigns.length === 0 ? (
           <div className="text-center py-16">
             <Filter className="w-10 h-10 text-gray-200 mx-auto mb-3" />
             <p className="text-gray-400 font-medium">Brak ofert do wyświetlenia</p>
@@ -473,13 +481,13 @@ export default function Home() {
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-2 gap-3">
-            {sortedCampaigns.map((offer: any, index: number) => {
+            {displayCampaigns.map((offer: any, index: number) => {
               const config = offer.categories?.[0] ? getCategoryConfig(offer.categories[0]) : null;
               return (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.05 }}
+                  transition={{ delay: Math.min(index * 0.03, 0.2) }}
                   key={offer.id}
                   onClick={() => setLocation(`/campaign/${offer.id}`)}
                   className={`relative rounded-2xl p-3.5 flex flex-col gap-2 overflow-hidden cursor-pointer active:scale-[0.98] transition-transform ${
@@ -538,13 +546,16 @@ export default function Home() {
                 </motion.div>
               );
             })}
+            <div className="col-span-2">
+              <AdSlot compact />
+            </div>
           </div>
         ) : (
-          <div className="space-y-5">{sortedCampaigns.map((offer: any, index: number) => (
+          <div className="space-y-5">{displayCampaigns.map((offer: any, index: number) => (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
+              transition={{ delay: Math.min(index * 0.04, 0.2) }}
               key={offer.id}
               className={`relative rounded-3xl p-5 flex flex-col gap-4 overflow-hidden ${
                 offer.isPremium
@@ -570,7 +581,7 @@ export default function Home() {
               {/* Premium badge */}
               {offer.isPremium && (
                 <div className="flex items-center gap-2 -mt-1 mb-0.5">
-                  <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm animate-pulse">
+                  <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
                     <Crown className="w-3 h-3" /> PREMIUM
                   </div>
                   <div className="h-px flex-1 bg-gradient-to-r from-amber-400/40 to-transparent" />
@@ -747,7 +758,9 @@ export default function Home() {
                 );
               })()}
             </motion.div>
-          ))}</div>
+          ))}
+            {displayCampaigns.length >= 3 && <AdSlot />}
+          </div>
         )}
       </div>
 

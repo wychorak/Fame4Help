@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { motion } from "framer-motion";
-import { ChevronLeft, CheckCircle2, ChevronRight, Users, Clock, UserPlus, Monitor, Lock, Crown, Sparkles } from "lucide-react";
+import { ChevronLeft, CheckCircle2, ChevronRight, Users, Clock, UserPlus, Monitor, Lock } from "lucide-react";
 import { CATEGORY_CONFIG } from "@/lib/categoryConfig";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,8 +48,6 @@ export default function CreateOffer() {
   const [personCount, setPersonCount] = useState("");
   const [preferredPlatforms, setPreferredPlatforms] = useState<string[]>([]);
   const [platformOnly, setPlatformOnly] = useState(false);
-  const [isPremium, setIsPremium] = useState(false);
-  const [premiumColor, setPremiumColor] = useState("#F59E0B");
   const [loaded, setLoaded] = useState(false);
 
   // Pobierz dane kampanii w trybie edycji
@@ -69,8 +67,6 @@ export default function CreateOffer() {
       setCompensationValue(existingCampaign.compensationValue || "");
       setMinFollowers(existingCampaign.minFollowers || existingCampaign.compensationDescription || "");
       setDurationDays(existingCampaign.durationDays || 7);
-      setIsPremium(existingCampaign.isPremium || false);
-      setPremiumColor(existingCampaign.premiumColor || "#F59E0B");
 
       // Parsuj meta z requirements
       const meta = existingCampaign.campaignMeta || {};
@@ -110,8 +106,6 @@ export default function CreateOffer() {
         compensationValue,
         minFollowers: minFollowers || undefined,
         durationDays,
-        isPremium,
-        premiumColor: isPremium ? premiumColor : undefined,
       };
 
       return isEditMode
@@ -134,7 +128,7 @@ export default function CreateOffer() {
 
   return (
     <div className="flex flex-col h-full w-full bg-[#F8F9FA] relative">
-      <div className="pt-4 pb-3 px-4 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
+      <div className="pt-2 pb-3 px-4 flex items-center justify-between sticky top-0 bg-[#F8F9FA]/90 backdrop-blur-xl z-10 border-b border-gray-100/50">
         <button onClick={() => step > 1 ? setStep(step - 1) : setLocation("/home")} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors bg-white shadow-sm">
           <ChevronLeft className="w-6 h-6 text-gray-700" />
         </button>
@@ -297,81 +291,6 @@ export default function CreateOffer() {
               </div>
             </div>
 
-            {/* PREMIUM */}
-            <div className="mt-6">
-              <div className={`relative overflow-hidden rounded-2xl border-2 transition-all ${isPremium ? 'border-amber-400 shadow-lg shadow-amber-200/50' : 'border-gray-200'}`}>
-                {isPremium && (
-                  <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 pointer-events-none" />
-                )}
-                <div className="relative p-4">
-                  <button
-                    onClick={() => setIsPremium(!isPremium)}
-                    className="w-full flex items-center gap-3"
-                  >
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all ${isPremium ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-md' : 'bg-gray-100'}`}>
-                      <Crown className={`w-6 h-6 ${isPremium ? 'text-white' : 'text-gray-400'}`} />
-                    </div>
-                    <div className="flex-1 text-left min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base font-bold text-gray-900">Premium</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white whitespace-nowrap">49 zł</span>
-                      </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">Czarna karta z koroną na szczycie tablicy</p>
-                    </div>
-                    <div className={`w-12 h-7 rounded-full transition-all relative ${isPremium ? 'bg-gradient-to-r from-amber-400 to-orange-500' : 'bg-gray-200'}`}>
-                      <div className={`w-5 h-5 bg-white rounded-full absolute top-1 transition-all shadow-md ${isPremium ? 'left-6' : 'left-1'}`} />
-                    </div>
-                  </button>
-
-                  {isPremium && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      transition={{ duration: 0.3 }}
-                      className="mt-4 space-y-3"
-                    >
-                      <div className="flex items-center gap-2 text-xs text-amber-700 font-semibold">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Wybierz kolor wyróżnienia
-                      </div>
-                      <div className="flex gap-2.5 flex-wrap">
-                        {[
-                          { color: "#F59E0B", name: "Złoty" },
-                          { color: "#EF4444", name: "Czerwony" },
-                          { color: "#8B5CF6", name: "Fioletowy" },
-                          { color: "#3B82F6", name: "Niebieski" },
-                          { color: "#10B981", name: "Zielony" },
-                          { color: "#EC4899", name: "Różowy" },
-                          { color: "#F97316", name: "Pomarańczowy" },
-                          { color: "#06B6D4", name: "Turkusowy" },
-                        ].map(c => (
-                          <button
-                            key={c.color}
-                            onClick={() => setPremiumColor(c.color)}
-                            className={`group relative w-10 h-10 rounded-xl transition-all ${premiumColor === c.color ? 'ring-2 ring-offset-2 scale-110' : 'hover:scale-105'}`}
-                            style={{
-                              background: `linear-gradient(135deg, ${c.color}, ${c.color}dd)`,
-                              boxShadow: premiumColor === c.color ? `0 0 0 2px ${c.color}` : undefined,
-                            }}
-                          >
-                            {premiumColor === c.color && (
-                              <CheckCircle2 className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="bg-white/80 rounded-xl p-3 border border-amber-200/50 mt-2">
-                        <p className="text-[11px] text-amber-800 font-medium flex items-start gap-1.5">
-                          <Crown className="w-3.5 h-3.5 mt-0.5 text-amber-500 shrink-0" />
-                          Twoje ogłoszenie będzie wyświetlane na szczycie tablicy ze złotą koroną i wybranym kolorem gradientu.
-                        </p>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-            </div>
-
             <Button onClick={() => setStep(3)} className="w-full h-14 rounded-xl text-base font-bold bg-gray-900 text-white mt-8">
               Dalej <ChevronRight className="w-5 h-5 ml-2" />
             </Button>
@@ -385,19 +304,7 @@ export default function CreateOffer() {
               <p className="text-sm text-gray-500">Sprawdź czy wszystko się zgadza.</p>
             </div>
 
-            <div
-              className={`rounded-3xl p-5 shadow-ios border space-y-4 ${isPremium ? 'border-amber-200/70' : 'border-gray-50'}`}
-              style={isPremium ? {
-                background: `linear-gradient(145deg, white 40%, ${premiumColor}18 70%, ${premiumColor}30 100%)`
-              } : { background: 'white' }}
-            >
-              {isPremium && (
-                <div className="flex items-center gap-1.5 mb-1">
-                  <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
-                    <Crown className="w-3 h-3" /> PREMIUM
-                  </div>
-                </div>
-              )}
+            <div className="rounded-3xl p-5 shadow-ios border space-y-4 border-gray-50 bg-white">
               <h3 className="text-xl font-bold text-gray-900">{title}</h3>
               <p className="text-sm text-gray-600">{description}</p>
               {category && (

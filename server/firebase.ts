@@ -30,5 +30,29 @@ function initApp(): App {
 
 const app = initApp();
 
+function resolveStorageBucketName(): string {
+  return (
+    process.env.FIREBASE_STORAGE_BUCKET ||
+    (app.options.storageBucket as string | undefined) ||
+    `${app.options.projectId}.appspot.com`
+  );
+}
+
+export function getStorageBucketCandidates(): string[] {
+  const configured = process.env.FIREBASE_STORAGE_BUCKET?.trim();
+  const optionBucket = (app.options.storageBucket as string | undefined)?.trim();
+  const projectId = app.options.projectId?.trim();
+
+  const candidates = [
+    configured,
+    optionBucket,
+    projectId ? `${projectId}.appspot.com` : undefined,
+    projectId ? `${projectId}.firebasestorage.app` : undefined,
+  ].filter((value): value is string => Boolean(value));
+
+  return Array.from(new Set(candidates));
+}
+
 export const db = getFirestore(app);
-export const bucket = () => getStorage(app).bucket(process.env.FIREBASE_STORAGE_BUCKET || `${process.env.FIREBASE_PROJECT_ID}.appspot.com`);
+export const bucket = (bucketName?: string) =>
+  getStorage(app).bucket(bucketName || resolveStorageBucketName());

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { APP_LOGO_URL } from "@/lib/branding";
 
 export default function Auth() {
   const [, setLocation] = useLocation();
@@ -42,7 +43,7 @@ export default function Auth() {
 
   return (
     <div className="flex flex-col h-full w-full bg-white relative">
-      <div className="pt-4 pb-2 px-4 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-10">
+      <div className="pt-2 pb-2 px-4 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-10">
         <button 
           onClick={() => setLocation("/role")}
           className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
@@ -55,14 +56,14 @@ export default function Auth() {
         <div className="w-10" />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-4 pb-10">
+      <div className="flex-1 overflow-y-auto px-6 py-4 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
+          className="mb-6"
         >
           <img
-            src="/logo.png"
+            src={APP_LOGO_URL}
             alt="Fame4Help"
             className="w-16 h-16 object-contain mb-4"
           />
@@ -76,7 +77,7 @@ export default function Auth() {
           </p>
         </motion.div>
 
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-4 mb-6">
           <div className="flex-1 h-px bg-gray-200"></div>
           <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">Email</span>
           <div className="flex-1 h-px bg-gray-200"></div>
@@ -169,7 +170,7 @@ export default function Auth() {
 
           <Button
             type="submit" disabled={isLoading}
-            className={`w-full h-14 rounded-xl text-base font-semibold mt-6 ${bgRoleColor} text-white hover:opacity-90 shadow-md transition-all`}
+            className={`w-full h-14 rounded-xl text-base font-semibold mt-5 ${bgRoleColor} text-white hover:opacity-90 shadow-md transition-all`}
           >
             {isLoading ? (
               <div className="flex items-center gap-2">
@@ -240,7 +241,7 @@ export default function Auth() {
           </AnimatePresence>
         </form>
 
-        <div className="mt-8 text-center pb-8">
+        <div className="mt-6 text-center pb-4">
           <p className="text-gray-500 text-sm">
             {isLogin ? "Nie masz konta? " : "Masz już konto? "}
             <button onClick={() => setIsLogin(!isLogin)} className={`font-semibold ${roleColor}`}>
