@@ -25,12 +25,24 @@ npm install
 docker compose up -d
 npm run db:generate
 npm run db:migrate
+npm run db:seed
 npm run dev:api
 npm run dev:admin
 npm run dev:mobile
 ```
 
 Copy `.env.example` to `.env` and fill secrets before using OAuth, Firebase Admin, S3, Stripe, or email sending.
+
+Demo seed accounts:
+
+- Brand: `brand@fame4help.com` / `Fame4HelpDemo123!`
+- Creator: `creator@fame4help.com` / `Fame4HelpDemo123!`
+
+API healthcheck:
+
+```bash
+curl http://localhost:3000/v1/health
+```
 
 ## Firebase
 

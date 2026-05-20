@@ -5,6 +5,7 @@ import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
 import { CampaignsModule } from "./campaigns/campaigns.module";
 import { FirebaseModule } from "./firebase/firebase.module";
+import { HealthModule } from "./health/health.module";
 import { MessagingModule } from "./messaging/messaging.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -19,6 +20,7 @@ import { UploadsModule } from "./uploads/uploads.module";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     FirebaseModule,
+    HealthModule,
     AuthModule,
     ProfilesModule,
     CampaignsModule,

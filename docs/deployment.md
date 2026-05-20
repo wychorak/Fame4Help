@@ -7,9 +7,16 @@ npm install
 docker compose up -d
 npm run db:generate
 npm run db:migrate
+npm run db:seed
 npm run dev:api
 npm run dev:admin
 npm run dev:mobile
+```
+
+Healthcheck:
+
+```bash
+curl http://localhost:3000/v1/health
 ```
 
 ## Staging

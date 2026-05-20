@@ -14,6 +14,7 @@
     "dev:mobile": "npm run start -w @fame4help/mobile",
     "db:generate": "npm run prisma:generate -w @fame4help/database",
     "db:migrate": "npm run prisma:migrate -w @fame4help/database",
+    "db:seed": "npm run prisma:seed -w @fame4help/database",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

@@ -18,6 +18,7 @@ Fame4Help is a creator-brand marketplace composed of three apps and two shared p
 4. Realtime messaging uses Socket.IO with authenticated sessions.
 5. Push notifications are sent through Firebase mobile infrastructure.
 6. Admin dashboard reviews reports and moderation flags through protected admin endpoints.
+7. Seed data creates demo brand/creator accounts and published campaigns for local product review.
 
 ## Firebase Scope
 
@@ -38,3 +39,8 @@ Private service account credentials must be stored only as secrets in backend ho
 - S3-compatible storage stores all user media.
 - PostgreSQL full-text search is the v1 search implementation.
 - OpenSearch can be added later by streaming campaign/profile indexing jobs from the API worker.
+
+## Demo Accounts
+
+- Brand: `brand@fame4help.com` / `Fame4HelpDemo123!`
+- Creator: `creator@fame4help.com` / `Fame4HelpDemo123!`
