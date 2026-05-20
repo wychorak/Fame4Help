@@ -1,0 +1,417 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  PUBLIC_FIGURE
+  NEED_CREATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_EMAIL
+  SUSPENDED
+  SHADOW_BANNED
+  DELETED
+}
+
+enum MainPlatform {
+  INSTAGRAM
+  TIKTOK
+  YOUTUBE
+  FACEBOOK
+  TWITCH
+  KICK
+}
+
+enum RateBand {
+  NEGOTIABLE
+  UP_TO_100
+  FROM_100_TO_500
+  FROM_500_TO_2000
+  OVER_2000
+}
+
+enum CampaignStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  REMOVED
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MessageFolder {
+  MAIN
+  NEW
+  SPAM
+}
+
+enum ReportTargetType {
+  PROFILE
+  CAMPAIGN
+  MESSAGE
+  USER
+}
+
+enum ModerationAction {
+  NONE
+  SHADOW_BAN
+  SUSPEND
+  REMOVE_CONTENT
+  RESTORE
+}
+
+enum UploadStatus {
+  PENDING
+  SCANNED
+  REJECTED
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  email             String             @unique
+  passwordHash      String?
+  accountType       AccountType
+  status            UserStatus         @default(PENDING_EMAIL)
+  emailVerifiedAt   DateTime?
+  lastLoginAt       DateTime?
+  deletedAt         DateTime?
+  profile           Profile?
+  sessions          Session[]
+  ownedCampaigns    Campaign[]
+  applications      Application[]
+  savedCampaigns    SavedCampaign[]
+  conversationParts ConversationParticipant[]
+  sentMessages      Message[]           @relation("MessageSender")
+  messageReceipts   MessageReceipt[]
+  notifications     Notification[]
+  settings          UserSettings?
+  supportTickets    SupportTicket[]
+  reportsMade       Report[]           @relation("Reporter")
+  moderationFlags   ModerationFlag[]
+  adminLogs         AdminLog[]         @relation("AdminActor")
+  uploads           Upload[]
+  payments          Payment[]
+  donations         Donation[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([accountType, status])
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String
+  deviceId         String?
+  deviceName       String?
+  ipAddress        String?
+  userAgent        String?
+  revokedAt        DateTime?
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+}
+
+model Profile {
+  id                 String       @id @default(uuid()) @db.Uuid
+  userId             String       @unique @db.Uuid
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName          String?
+  lastName           String?
+  username           String       @unique
+  avatarUploadId     String?      @db.Uuid
+  mainPlatform       MainPlatform?
+  contactEmail       String?
+  bio                String?
+  rateBand           RateBand?
+  followerCount      Int          @default(0)
+  reachRankKey       String       @default("r0_1k")
+  profileTheme       String       @default("tech")
+  categories         String[]     @default([])
+  socialLinks        SocialLink[]
+  achievements       Achievement[]
+  campaigns          Campaign[]   @relation("CampaignOwnerProfile")
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([reachRankKey, followerCount])
+  @@index([categories], type: Gin)
+}
+
+model SocialLink {
+  id        String   @id @default(uuid()) @db.Uuid
+  profileId String   @db.Uuid
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  platform  String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model Achievement {
+  id          String   @id @default(uuid()) @db.Uuid
+  profileId   String   @db.Uuid
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+}
+
+model Campaign {
+  id            String            @id @default(uuid()) @db.Uuid
+  ownerId       String            @db.Uuid
+  owner         User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerProfileId String?          @db.Uuid
+  ownerProfile   Profile?         @relation("CampaignOwnerProfile", fields: [ownerProfileId], references: [id])
+  title         String
+  description   String            @db.VarChar(200)
+  categories    String[]          @default([])
+  requirements  String[]          @default([])
+  isBarter      Boolean           @default(false)
+  isPaid        Boolean           @default(false)
+  budgetMin     Int?
+  budgetMax     Int?
+  externalLinks String[]           @default([])
+  imageUrls     String[]           @default([])
+  status        CampaignStatus     @default(DRAFT)
+  publishedAt   DateTime?
+  closedAt      DateTime?
+  deletedAt     DateTime?
+  applications  Application[]
+  savedBy       SavedCampaign[]
+  conversations Conversation[]
+  reports       Report[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([ownerId, status, createdAt])
+  @@index([status, publishedAt])
+  @@index([categories], type: Gin)
+}
+
+model Application {
+  id          String            @id @default(uuid()) @db.Uuid
+  campaignId  String            @db.Uuid
+  campaign    Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  applicantId String            @db.Uuid
+  applicant   User              @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  pitch       String?
+  status      ApplicationStatus @default(PENDING)
+  ownerNotes  String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([campaignId, applicantId])
+  @@index([applicantId, status])
+}
+
+model SavedCampaign {
+  id         String   @id @default(uuid()) @db.Uuid
+  campaignId String   @db.Uuid
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([campaignId, userId])
+  @@index([userId, createdAt])
+}
+
+model Conversation {
+  id           String                    @id @default(uuid()) @db.Uuid
+  campaignId   String?                   @db.Uuid
+  campaign     Campaign?                 @relation(fields: [campaignId], references: [id])
+  participants ConversationParticipant[]
+  messages     Message[]
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+}
+
+model ConversationParticipant {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String        @db.Uuid
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder         MessageFolder @default(NEW)
+  mutedAt        DateTime?
+  blockedAt      DateTime?
+  lastReadAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId, folder])
+}
+
+model Message {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String        @db.Uuid
+  sender         User          @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  body           String?
+  imageUrl       String?
+  receipts       MessageReceipt[]
+  reports        Report[]
+  deletedAt      DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model MessageReceipt {
+  id        String   @id @default(uuid()) @db.Uuid
+  messageId String   @db.Uuid
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model Report {
+  id              String           @id @default(uuid()) @db.Uuid
+  reporterId      String           @db.Uuid
+  reporter        User             @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType      ReportTargetType
+  targetId        String           @db.Uuid
+  campaignId      String?          @db.Uuid
+  campaign        Campaign?        @relation(fields: [campaignId], references: [id])
+  messageId       String?          @db.Uuid
+  message         Message?         @relation(fields: [messageId], references: [id])
+  reason          String
+  details         String?
+  status          String           @default("OPEN")
+  adminNotes      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([targetType, targetId])
+  @@index([status, createdAt])
+}
+
+model ModerationFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id])
+  targetType  String
+  targetId    String   @db.Uuid
+  reason      String
+  score       Float?
+  action      ModerationAction @default(NONE)
+  createdAt   DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([action, createdAt])
+}
+
+model Upload {
+  id          String       @id @default(uuid()) @db.Uuid
+  ownerId     String       @db.Uuid
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  key         String       @unique
+  url         String
+  mimeType    String
+  byteSize    Int
+  status      UploadStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+
+  @@index([ownerId, createdAt])
+}
+
+model UserSettings {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @db.Uuid
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushEnabled        Boolean  @default(true)
+  emailEnabled       Boolean  @default(true)
+  marketingEnabled   Boolean  @default(false)
+  quietHoursStart    String?
+  quietHoursEnd      String?
+  firebasePushToken  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model SupportTicket {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id])
+  category  String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Payment {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  user             User     @relation(fields: [userId], references: [id])
+  stripePaymentId  String?  @unique
+  amount           Int
+  currency         String   @default("usd")
+  status           String
+  metadata         Json?
+  createdAt        DateTime @default(now())
+}
+
+model Donation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id])
+  amount    Int
+  currency  String   @default("usd")
+  status    String
+  createdAt DateTime @default(now())
+}
+
+model AdminLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String?  @db.Uuid
+  actor       User?    @relation("AdminActor", fields: [actorId], references: [id])
+  action      String
+  targetType  String
+  targetId    String?  @db.Uuid
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+}

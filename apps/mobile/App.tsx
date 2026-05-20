@@ -1,0 +1,59 @@
+import "react-native-gesture-handler";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StatusBar } from "expo-status-bar";
+import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useColorScheme } from "react-native";
+import { Bell, Home, MessageCircle, PlusCircle, Search, UserRound } from "lucide-react-native";
+import { AuthScreen } from "./src/screens/AuthScreen";
+import { HomeScreen } from "./src/screens/HomeScreen";
+import { DiscoverScreen } from "./src/screens/DiscoverScreen";
+import { CreateCampaignScreen } from "./src/screens/CreateCampaignScreen";
+import { InboxScreen } from "./src/screens/InboxScreen";
+import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { useSessionStore } from "./src/store/session";
+import { registerForPushNotificationsAsync } from "./src/services/notifications";
+import { useEffect } from "react";
+
+const queryClient = new QueryClient();
+const Stack = createNativeStackNavigator();
+const Tabs = createBottomTabNavigator();
+
+function AppTabs() {
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: "#8ACE00",
+        tabBarStyle: { borderTopWidth: 0, height: 86, paddingTop: 10 }
+      }}
+    >
+      <Tabs.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: ({ color }) => <Home color={color} /> }} />
+      <Tabs.Screen name="Discover" component={DiscoverScreen} options={{ tabBarIcon: ({ color }) => <Search color={color} /> }} />
+      <Tabs.Screen name="Create" component={CreateCampaignScreen} options={{ tabBarIcon: ({ color }) => <PlusCircle color={color} /> }} />
+      <Tabs.Screen name="Inbox" component={InboxScreen} options={{ tabBarIcon: ({ color }) => <MessageCircle color={color} /> }} />
+      <Tabs.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: ({ color }) => <UserRound color={color} /> }} />
+    </Tabs.Navigator>
+  );
+}
+
+export default function App() {
+  const scheme = useColorScheme();
+  const accessToken = useSessionStore((state) => state.accessToken);
+
+  useEffect(() => {
+    void registerForPushNotificationsAsync();
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <NavigationContainer theme={scheme === "dark" ? DarkTheme : DefaultTheme}>
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {accessToken ? <Stack.Screen name="App" component={AppTabs} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </QueryClientProvider>
+  );
+}

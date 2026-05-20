@@ -1,0 +1,41 @@
+# Fame4Help
+
+Fame4Help is an iOS-first creator marketplace that connects public figures with brands, startups, creators, and people who need promotion.
+
+## Stack
+
+- Mobile: Expo React Native, TypeScript, React Navigation, Zustand, TanStack Query, Reanimated, NativeWind.
+- API: NestJS, Prisma, PostgreSQL, Redis, Socket.IO.
+- Admin: Next.js App Router.
+- Mobile infra: Firebase Push Notifications, Crashlytics, Analytics, Remote Config, App Check.
+- Payments: Stripe with App Store compliance review before enabling iOS in-app flows.
+
+## Apps
+
+- `apps/mobile` - iOS-first Expo app.
+- `apps/api` - NestJS API and realtime gateway.
+- `apps/admin` - moderation and operations dashboard.
+- `packages/database` - Prisma schema and database client.
+- `packages/shared` - shared enums, rank rules, categories, and validation constants.
+
+## Local Setup
+
+```bash
+npm install
+docker compose up -d
+npm run db:generate
+npm run db:migrate
+npm run dev:api
+npm run dev:admin
+npm run dev:mobile
+```
+
+Copy `.env.example` to `.env` and fill secrets before using OAuth, Firebase Admin, S3, Stripe, or email sending.
+
+## Firebase
+
+The iOS bundle identifier is `com.fame4help.com`. Place `GoogleService-Info.plist` in `apps/mobile/GoogleService-Info.plist` locally or inject it through EAS secrets. Do not commit Firebase service account private keys.
+
+## App Store Readiness
+
+Fame4Help includes the required UGC safety surfaces in the product architecture: report, block, content moderation, support contact, account deletion, legal pages, and admin review queues.

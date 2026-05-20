@@ -1,0 +1,26 @@
+{
+  "name": "fame4help",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Premium creator-brand marketplace for iOS-first social collaborations.",
+  "packageManager": "npm@10.9.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w @fame4help/api",
+    "dev:admin": "npm run dev -w @fame4help/admin",
+    "dev:mobile": "npm run start -w @fame4help/mobile",
+    "db:generate": "npm run prisma:generate -w @fame4help/database",
+    "db:migrate": "npm run prisma:migrate -w @fame4help/database",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  }
+}

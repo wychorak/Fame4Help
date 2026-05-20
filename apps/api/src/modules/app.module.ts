@@ -1,0 +1,33 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { AdminModule } from "./admin/admin.module";
+import { AuthModule } from "./auth/auth.module";
+import { CampaignsModule } from "./campaigns/campaigns.module";
+import { FirebaseModule } from "./firebase/firebase.module";
+import { MessagingModule } from "./messaging/messaging.module";
+import { PaymentsModule } from "./payments/payments.module";
+import { PrismaModule } from "./prisma/prisma.module";
+import { ProfilesModule } from "./profiles/profiles.module";
+import { ReportsModule } from "./reports/reports.module";
+import { SupportModule } from "./support/support.module";
+import { UploadsModule } from "./uploads/uploads.module";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    PrismaModule,
+    FirebaseModule,
+    AuthModule,
+    ProfilesModule,
+    CampaignsModule,
+    MessagingModule,
+    PaymentsModule,
+    ReportsModule,
+    SupportModule,
+    UploadsModule,
+    AdminModule
+  ]
+})
+export class AppModule {}
