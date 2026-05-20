@@ -79,7 +79,10 @@ async function main() {
       isPaid: true,
       isBarter: false,
       budgetMin: 500,
-      budgetMax: 2000
+      budgetMax: 2000,
+      requiredFollowerMin: 10000,
+      requiredRankKey: "r10k_30k",
+      requiredPlatforms: [MainPlatform.INSTAGRAM, MainPlatform.TIKTOK]
     },
     {
       title: "Luxury skincare creator drop",
@@ -89,7 +92,10 @@ async function main() {
       isPaid: true,
       isBarter: true,
       budgetMin: 300,
-      budgetMax: 1200
+      budgetMax: 1200,
+      requiredFollowerMin: 25000,
+      requiredRankKey: "r10k_30k",
+      requiredPlatforms: [MainPlatform.INSTAGRAM]
     },
     {
       title: "Indie music video reveal",
@@ -99,7 +105,10 @@ async function main() {
       isPaid: false,
       isBarter: true,
       budgetMin: null,
-      budgetMax: null
+      budgetMax: null,
+      requiredFollowerMin: 5000,
+      requiredRankKey: "r5k_10k",
+      requiredPlatforms: [MainPlatform.TIKTOK, MainPlatform.YOUTUBE]
     }
   ];
 
@@ -120,6 +129,9 @@ async function main() {
         isBarter: campaign.isBarter,
         budgetMin: campaign.budgetMin,
         budgetMax: campaign.budgetMax,
+        requiredFollowerMin: campaign.requiredFollowerMin,
+        requiredRankKey: campaign.requiredRankKey,
+        requiredPlatforms: campaign.requiredPlatforms,
         status: CampaignStatus.PUBLISHED,
         publishedAt: new Date()
       }
@@ -137,7 +149,9 @@ async function main() {
     create: {
       campaignId: stableCampaignId("Launch a clean tech gadget"),
       applicantId: creator.id,
-      pitch: "I can make this feel premium, useful, and native to my founder audience."
+      pitch: "I can make this feel premium, useful, and native to my founder audience.",
+      proposedRate: 1400,
+      deliverables: ["1 reel", "3 story frames", "48h link sticker"]
     }
   });
 

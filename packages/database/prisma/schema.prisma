@@ -186,8 +186,13 @@ model Campaign {
   isPaid        Boolean           @default(false)
   budgetMin     Int?
   budgetMax     Int?
+  requiredFollowerMin Int?
+  requiredRankKey String?
+  requiredPlatforms MainPlatform[] @default([])
   externalLinks String[]           @default([])
   imageUrls     String[]           @default([])
+  viewCount     Int                @default(0)
+  lastViewedAt  DateTime?
   status        CampaignStatus     @default(DRAFT)
   publishedAt   DateTime?
   closedAt      DateTime?
@@ -211,6 +216,8 @@ model Application {
   applicantId String            @db.Uuid
   applicant   User              @relation(fields: [applicantId], references: [id], onDelete: Cascade)
   pitch       String?
+  proposedRate Int?
+  deliverables String[]          @default([])
   status      ApplicationStatus @default(PENDING)
   ownerNotes  String?
   createdAt   DateTime          @default(now())
@@ -218,6 +225,7 @@ model Application {
 
   @@unique([campaignId, applicantId])
   @@index([applicantId, status])
+  @@index([campaignId, status, createdAt])
 }
 
 model SavedCampaign {

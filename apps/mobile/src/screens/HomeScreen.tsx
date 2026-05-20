@@ -1,6 +1,7 @@
 import { Bell, SlidersHorizontal } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
 import { campaignCategories } from "@fame4help/shared";
 import { CampaignCard } from "../components/CampaignCard";
 import { Screen } from "../components/Screen";
@@ -15,6 +16,11 @@ type CampaignPreview = {
   isBarter: boolean;
   budgetMin: number | null;
   budgetMax: number | null;
+  requirements?: string[];
+  requiredFollowerMin?: number | null;
+  requiredRankKey?: string | null;
+  requiredPlatforms?: string[];
+  viewCount?: number;
   _count?: {
     applications: number;
     savedBy: number;
@@ -38,6 +44,7 @@ const demoCampaigns: CampaignPreview[] = [
 }));
 
 export function HomeScreen() {
+  const navigation = useNavigation<any>();
   const { data, isFetching, isError } = useQuery({
     queryKey: ["campaigns", "home"],
     queryFn: () => api<CampaignPreview[]>("/campaigns"),
@@ -74,6 +81,8 @@ export function HomeScreen() {
           category={campaign.categories[0] ?? "Campaign"}
           budget={formatBudget(campaign)}
           applicants={campaign._count?.applications ?? 0}
+          {...(campaign.viewCount === undefined ? {} : { views: campaign.viewCount })}
+          onPress={() => navigation.navigate("CampaignDetail", { campaign })}
         />
       ))}
     </Screen>

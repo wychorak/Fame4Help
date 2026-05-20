@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { AuthUser, CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { CampaignsService } from "./campaigns.service";
-import { ApplyCampaignDto, CampaignQueryDto, CreateCampaignDto } from "./dto";
+import { ApplicationQueryDto, ApplyCampaignDto, CampaignQueryDto, CreateCampaignDto, UpdateApplicationStatusDto } from "./dto";
 
 @Controller("campaigns")
 export class CampaignsController {
@@ -38,7 +38,19 @@ export class CampaignsController {
 
   @UseGuards(JwtAuthGuard)
   @Get(":id/applications")
-  applications(@Param("id") id: string) {
-    return this.campaigns.applications(id);
+  applications(@Param("id") id: string, @Query() query: ApplicationQueryDto) {
+    return this.campaigns.applications(id, query);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(":id/stats")
+  stats(@Param("id") id: string) {
+    return this.campaigns.stats(id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch("applications/:id/status")
+  updateApplicationStatus(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() dto: UpdateApplicationStatusDto) {
+    return this.campaigns.updateApplicationStatus(user.sub, id, dto);
   }
 }

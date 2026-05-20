@@ -1,0 +1,138 @@
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Check, MessageCircle, SlidersHorizontal, X } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Screen } from "../components/Screen";
+import { api } from "../services/api";
+
+type Applicant = {
+  id: string;
+  pitch?: string | null;
+  proposedRate?: number | null;
+  deliverables?: string[];
+  status: string;
+  applicant: {
+    profile?: {
+      username: string;
+      followerCount: number;
+      reachRankKey: string;
+      categories: string[];
+      mainPlatform?: string | null;
+    } | null;
+  };
+};
+
+const demoApplicants: Applicant[] = [
+  {
+    id: "demo-applicant-1",
+    pitch: "I can create a premium founder-facing reel and story set.",
+    proposedRate: 1400,
+    deliverables: ["1 reel", "3 stories"],
+    status: "PENDING",
+    applicant: { profile: { username: "lena.creator", followerCount: 68000, reachRankKey: "r30k_75k", categories: ["Technology", "Travel"], mainPlatform: "INSTAGRAM" } }
+  },
+  {
+    id: "demo-applicant-2",
+    pitch: "Strong gaming/tech audience with high save rate.",
+    proposedRate: 900,
+    deliverables: ["1 TikTok", "1 short"],
+    status: "PENDING",
+    applicant: { profile: { username: "pixel.launch", followerCount: 24000, reachRankKey: "r10k_30k", categories: ["Gaming", "Technology"], mainPlatform: "TIKTOK" } }
+  }
+];
+
+export function ApplicantsScreen() {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const campaign = route.params?.campaign;
+  const { data, isError } = useQuery({
+    queryKey: ["campaign-applicants", campaign.id],
+    queryFn: () => api<Applicant[]>(`/campaigns/${campaign.id}/applications?sort=reach`),
+    retry: 1
+  });
+  const applicants = data?.length ? data : demoApplicants;
+
+  return (
+    <Screen>
+      <Pressable onPress={() => navigation.goBack()} style={styles.back}>
+        <ArrowLeft color="#101214" />
+        <Text style={styles.backText}>Back</Text>
+      </Pressable>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Applicants</Text>
+          <Text style={styles.subtitle}>{campaign.title}</Text>
+        </View>
+        <View style={styles.filterButton}>
+          <SlidersHorizontal color="#101214" />
+        </View>
+      </View>
+
+      {isError ? <Text style={styles.status}>Showing demo applicants until authenticated API is running.</Text> : null}
+
+      <View style={styles.filterRow}>
+        {["Reach", "Rank", "Rate", "Category"].map((filter) => (
+          <View key={filter} style={styles.filter}><Text style={styles.filterText}>{filter}</Text></View>
+        ))}
+      </View>
+
+      {applicants.map((item) => {
+        const profile = item.applicant.profile;
+        return (
+          <View key={item.id} style={styles.card}>
+            <View style={styles.avatar} />
+            <View style={styles.cardBody}>
+              <Text style={styles.name}>@{profile?.username ?? "creator"}</Text>
+              <Text style={styles.meta}>{profile?.followerCount.toLocaleString() ?? "0"} followers · {profile?.reachRankKey ?? "rank"}</Text>
+              <Text style={styles.pitch}>{item.pitch}</Text>
+              <View style={styles.tags}>
+                <Text style={styles.tag}>{profile?.mainPlatform ?? "PLATFORM"}</Text>
+                <Text style={styles.tag}>${item.proposedRate ?? "flexible"}</Text>
+              </View>
+              <View style={styles.actions}>
+                <Pressable style={styles.accept} onPress={() => navigation.navigate("Conversation", { title: profile?.username ?? "Creator" })}>
+                  <Check color="#101214" size={18} />
+                  <Text style={styles.actionText}>Accept</Text>
+                </Pressable>
+                <Pressable style={styles.reject}>
+                  <X color="#59606A" size={18} />
+                  <Text style={styles.rejectText}>Reject</Text>
+                </Pressable>
+                <Pressable style={styles.chat} onPress={() => navigation.navigate("Conversation", { title: profile?.username ?? "Creator" })}>
+                  <MessageCircle color="#101214" size={18} />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        );
+      })}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 20 },
+  backText: { fontWeight: "700", color: "#101214" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { fontSize: 38, fontWeight: "800", color: "#101214" },
+  subtitle: { marginTop: 4, maxWidth: 270, color: "#59606A" },
+  filterButton: { height: 48, width: 48, borderRadius: 24, backgroundColor: "#F4F6F8", alignItems: "center", justifyContent: "center" },
+  status: { marginTop: 16, color: "#59606A", fontWeight: "600" },
+  filterRow: { marginVertical: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  filter: { borderRadius: 999, backgroundColor: "#F4F6F8", paddingHorizontal: 14, paddingVertical: 9 },
+  filterText: { fontWeight: "700", color: "#101214" },
+  card: { marginBottom: 14, borderRadius: 28, backgroundColor: "#FFFFFF", padding: 18, flexDirection: "row", gap: 14 },
+  avatar: { height: 58, width: 58, borderRadius: 29, backgroundColor: "#8ACE00" },
+  cardBody: { flex: 1 },
+  name: { fontSize: 18, fontWeight: "800", color: "#101214" },
+  meta: { marginTop: 3, color: "#59606A", fontWeight: "600" },
+  pitch: { marginTop: 10, lineHeight: 21, color: "#334155" },
+  tags: { marginTop: 12, flexDirection: "row", gap: 8 },
+  tag: { overflow: "hidden", borderRadius: 999, backgroundColor: "#DCFCE7", paddingHorizontal: 10, paddingVertical: 6, fontWeight: "700", color: "#101214" },
+  actions: { marginTop: 14, flexDirection: "row", gap: 8 },
+  accept: { flex: 1, height: 42, borderRadius: 21, backgroundColor: "#8ACE00", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  reject: { flex: 1, height: 42, borderRadius: 21, backgroundColor: "#F4F6F8", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  chat: { height: 42, width: 42, borderRadius: 21, backgroundColor: "#F4F6F8", alignItems: "center", justifyContent: "center" },
+  actionText: { fontWeight: "800", color: "#101214" },
+  rejectText: { fontWeight: "800", color: "#59606A" }
+});

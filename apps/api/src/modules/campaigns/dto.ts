@@ -1,5 +1,6 @@
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUrl, MaxLength, Min } from "class-validator";
+import { ApplicationStatus, MainPlatform } from "@prisma/client";
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUrl, MaxLength, Min } from "class-validator";
 
 export class CreateCampaignDto {
   @IsString()
@@ -39,6 +40,21 @@ export class CreateCampaignDto {
   budgetMax?: number;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  requiredFollowerMin?: number;
+
+  @IsOptional()
+  @IsString()
+  requiredRankKey?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(MainPlatform, { each: true })
+  requiredPlatforms?: MainPlatform[];
+
+  @IsOptional()
   @IsArray()
   @IsUrl({}, { each: true })
   externalLinks?: string[];
@@ -63,4 +79,46 @@ export class ApplyCampaignDto {
   @IsString()
   @MaxLength(500)
   pitch?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  proposedRate?: number;
+
+  @IsOptional()
+  @IsArray()
+  deliverables?: string[];
+}
+
+export class ApplicationQueryDto {
+  @IsOptional()
+  @IsEnum(ApplicationStatus)
+  status?: ApplicationStatus;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  rank?: string;
+
+  @IsOptional()
+  @IsEnum(MainPlatform)
+  platform?: MainPlatform;
+
+  @IsOptional()
+  @IsString()
+  sort?: "newest" | "reach" | "rate";
+}
+
+export class UpdateApplicationStatusDto {
+  @IsEnum(ApplicationStatus)
+  status!: ApplicationStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  ownerNotes?: string;
 }

@@ -12,6 +12,10 @@ import { DiscoverScreen } from "./src/screens/DiscoverScreen";
 import { CreateCampaignScreen } from "./src/screens/CreateCampaignScreen";
 import { InboxScreen } from "./src/screens/InboxScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { CampaignDetailScreen } from "./src/screens/CampaignDetailScreen";
+import { ApplyCampaignScreen } from "./src/screens/ApplyCampaignScreen";
+import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
+import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { useSessionStore } from "./src/store/session";
 import { registerForPushNotificationsAsync } from "./src/services/notifications";
 import { useEffect } from "react";
@@ -38,6 +42,18 @@ function AppTabs() {
   );
 }
 
+function AppStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Tabs" component={AppTabs} />
+      <Stack.Screen name="CampaignDetail" component={CampaignDetailScreen} />
+      <Stack.Screen name="ApplyCampaign" component={ApplyCampaignScreen} />
+      <Stack.Screen name="Applicants" component={ApplicantsScreen} />
+      <Stack.Screen name="Conversation" component={ConversationScreen} />
+    </Stack.Navigator>
+  );
+}
+
 export default function App() {
   const scheme = useColorScheme();
   const accessToken = useSessionStore((state) => state.accessToken);
@@ -51,7 +67,7 @@ export default function App() {
       <NavigationContainer theme={scheme === "dark" ? DarkTheme : DefaultTheme}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {accessToken ? <Stack.Screen name="App" component={AppTabs} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
+          {accessToken ? <Stack.Screen name="App" component={AppStack} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
         </Stack.Navigator>
       </NavigationContainer>
     </QueryClientProvider>

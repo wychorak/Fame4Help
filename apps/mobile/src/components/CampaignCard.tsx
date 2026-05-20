@@ -8,11 +8,13 @@ type Props = {
   budget: string;
   category: string;
   applicants: number;
+  views?: number;
+  onPress?: () => void;
 };
 
-export function CampaignCard({ title, description, budget, category, applicants }: Props) {
+export function CampaignCard({ title, description, budget, category, applicants, views, onPress }: Props) {
   return (
-    <Pressable style={[styles.card, tokens.shadow.soft]}>
+    <Pressable onPress={onPress} style={[styles.card, tokens.shadow.soft]}>
       <View style={styles.topRow}>
         <View style={styles.category}>
           <Sparkles size={16} color={tokens.color.fame} />
@@ -24,7 +26,7 @@ export function CampaignCard({ title, description, budget, category, applicants 
       <Text style={styles.description}>{description}</Text>
       <View style={styles.bottomRow}>
         <Text style={styles.budget}>{budget}</Text>
-        <Text style={styles.meta}>{applicants} applicants</Text>
+        <Text style={styles.meta}>{applicants} applicants{views === undefined ? "" : ` · ${views} views`}</Text>
       </View>
     </Pressable>
   );
