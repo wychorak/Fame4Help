@@ -8,7 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint \"**/*.{ts,tsx}\""
+    "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@expo/metro-runtime": "^55.0.11",

@@ -4,6 +4,7 @@ import { ArrowLeft, Check, MessageCircle, SlidersHorizontal, X } from "lucide-re
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
+import { useSessionStore } from "../store/session";
 
 type Applicant = {
   id: string;
@@ -55,12 +56,13 @@ export function ApplicantsScreen() {
   const route = useRoute<any>();
   const campaign = route.params?.campaign;
   const queryClient = useQueryClient();
+  const previewMode = useSessionStore((state) => state.previewMode);
   const { data, isError } = useQuery({
     queryKey: ["campaign-applicants", campaign.id],
     queryFn: () => api<Applicant[]>(`/campaigns/${campaign.id}/applications?sort=reach`),
     retry: 1
   });
-  const applicants = data?.length ? data : demoApplicants;
+  const applicants = data?.length ? data : previewMode ? demoApplicants : [];
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "ACCEPTED" | "REJECTED" }) =>
       api<{ conversation?: { id: string } | null }>(`/campaigns/applications/${id}/status`, {
@@ -91,13 +93,16 @@ export function ApplicantsScreen() {
         </View>
       </View>
 
-      {isError ? <Text style={styles.status}>Showing demo applicants until authenticated API is running.</Text> : null}
+      {isError && previewMode ? <Text style={styles.status}>Showing local preview applicants.</Text> : null}
+      {isError && !previewMode ? <Text style={styles.status}>Could not load applicants for this campaign.</Text> : null}
 
       <View style={styles.filterRow}>
         {["Reach", "Rank", "Rate", "Category"].map((filter) => (
           <View key={filter} style={styles.filter}><Text style={styles.filterText}>{filter}</Text></View>
         ))}
       </View>
+
+      {!applicants.length ? <Text style={styles.status}>No applicants yet.</Text> : null}
 
       {applicants.map((item) => {
         const profile = item.applicant.profile;

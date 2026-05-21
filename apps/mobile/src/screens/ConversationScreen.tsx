@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
+import { useSessionStore } from "../store/session";
 
 const messages = [
   { id: "1", mine: false, body: "Hey, thanks for applying. Your profile looks like a strong fit." },
@@ -17,6 +18,8 @@ export function ConversationScreen() {
   const route = useRoute<any>();
   const title = route.params?.title ?? "Private chat";
   const conversationId = route.params?.conversationId as string | undefined;
+  const previewMode = useSessionStore((state) => state.previewMode);
+  const userId = useSessionStore((state) => state.userId);
   const [draft, setDraft] = useState("");
   const queryClient = useQueryClient();
   const { data } = useQuery({
@@ -37,7 +40,9 @@ export function ConversationScreen() {
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
     }
   });
-  const visibleMessages = data?.map((message) => ({ id: message.id, mine: false, body: message.body ?? "" })) ?? messages;
+  const visibleMessages =
+    data?.map((message) => ({ id: message.id, mine: message.senderId === userId, body: message.body ?? "" })) ??
+    (previewMode || conversationId?.startsWith("demo-") ? messages : []);
 
   return (
     <Screen>
@@ -49,6 +54,7 @@ export function ConversationScreen() {
       <Text style={styles.subtitle}>Collaboration private conversation</Text>
 
       <View style={styles.thread}>
+        {!visibleMessages.length ? <Text style={styles.empty}>No messages yet.</Text> : null}
         {visibleMessages.map((message) => (
           <View key={message.id} style={[styles.bubble, message.mine ? styles.mine : styles.theirs]}>
             <Text style={[styles.messageText, message.mine ? styles.mineText : styles.theirsText]}>{message.body}</Text>
@@ -82,6 +88,7 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", backgroundColor: "#8ACE00" },
   theirs: { alignSelf: "flex-start", backgroundColor: "#F4F6F8" },
   messageText: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
+  empty: { color: "#59606A", fontWeight: "600" },
   mineText: { color: "#101214" },
   theirsText: { color: "#334155" },
   composer: { marginTop: 24, height: 58, borderRadius: 29, backgroundColor: "#F4F6F8", flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 12 },

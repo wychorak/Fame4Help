@@ -6,7 +6,8 @@ type SessionState = {
   refreshToken: string | undefined;
   accountType: AccountType | undefined;
   userId: string | undefined;
-  setSession: (session: { accessToken: string; refreshToken: string; accountType: AccountType; userId?: string }) => void;
+  previewMode: boolean;
+  setSession: (session: { accessToken: string; refreshToken: string; accountType: AccountType; userId?: string; previewMode?: boolean }) => void;
   logout: () => void;
 };
 
@@ -15,6 +16,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   refreshToken: undefined,
   accountType: undefined,
   userId: undefined,
-  setSession: (session) => set(session),
-  logout: () => set({ accessToken: undefined, refreshToken: undefined, accountType: undefined, userId: undefined })
+  previewMode: false,
+  setSession: (session) => set({ ...session, previewMode: session.previewMode ?? false }),
+  logout: () => set({ accessToken: undefined, refreshToken: undefined, accountType: undefined, userId: undefined, previewMode: false })
 }));

@@ -95,7 +95,8 @@ export function AuthScreen() {
     setSession({
       accessToken: "demo-access-token",
       refreshToken: "demo-refresh-token",
-      accountType
+      accountType,
+      previewMode: true
     });
   };
 

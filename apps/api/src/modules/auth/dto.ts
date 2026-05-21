@@ -59,3 +59,8 @@ export class ResetPasswordDto {
   @Length(10, 128)
   password!: string;
 }
+
+export class VerifyEmailDto {
+  @IsString()
+  token!: string;
+}

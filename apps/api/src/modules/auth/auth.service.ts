@@ -3,9 +3,10 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { AccountType, UserStatus } from "@prisma/client";
 import * as argon2 from "argon2";
+import { createHash, randomBytes } from "crypto";
 import { OAuth2Client } from "google-auth-library";
 import { PrismaService } from "../prisma/prisma.service";
-import { GoogleOAuthDto, LoginDto, RegisterDto } from "./dto";
+import { GoogleOAuthDto, LoginDto, RegisterDto, ResetPasswordDto } from "./dto";
 
 @Injectable()
 export class AuthService {
@@ -42,8 +43,13 @@ export class AuthService {
       },
       include: { profile: true }
     });
+    const emailVerificationToken = await this.createEmailVerificationToken(user.id);
 
-    return this.issueTokens(user.id, user.email, user.accountType);
+    return {
+      ...(await this.issueTokens(user.id, user.email, user.accountType)),
+      emailVerificationRequired: true,
+      ...(this.isProduction() ? {} : { emailVerificationToken })
+    };
   }
 
   async login(dto: LoginDto) {
@@ -206,14 +212,99 @@ export class AuthService {
     return this.issueTokens(user.id, user.email, user.accountType, dto.deviceId);
   }
 
-  forgotPassword(email: string) {
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    if (!user || user.status === UserStatus.DELETED || user.status === UserStatus.SUSPENDED) {
+      return { ok: true };
+    }
+
+    const resetToken = await this.createPasswordResetToken(user.id);
     return {
       ok: true,
-      message: `If ${email} exists, a reset email will be sent.`
+      ...(this.isProduction() ? {} : { resetToken })
     };
   }
 
-  resetPassword() {
+  async resetPassword(dto: ResetPasswordDto) {
+    const tokenHash = this.hashToken(dto.token);
+    const resetToken = await this.prisma.passwordResetToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { status: { notIn: [UserStatus.DELETED, UserStatus.SUSPENDED] } }
+      },
+      include: { user: true }
+    });
+    if (!resetToken) {
+      throw new BadRequestException("Invalid or expired reset token.");
+    }
+
+    const passwordHash = await argon2.hash(this.withPepper(dto.password));
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash }
+      }),
+      this.prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() }
+      }),
+      this.prisma.session.updateMany({
+        where: { userId: resetToken.userId, revokedAt: null },
+        data: { revokedAt: new Date() }
+      })
+    ]);
+
+    return { ok: true };
+  }
+
+  async verifyEmail(token: string) {
+    const tokenHash = this.hashToken(token);
+    const verificationToken = await this.prisma.emailVerificationToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { status: { not: UserStatus.DELETED } }
+      }
+    });
+    if (!verificationToken) {
+      throw new BadRequestException("Invalid or expired verification token.");
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: verificationToken.userId },
+        data: { status: UserStatus.ACTIVE, emailVerifiedAt: new Date() }
+      }),
+      this.prisma.emailVerificationToken.update({
+        where: { id: verificationToken.id },
+        data: { usedAt: new Date() }
+      })
+    ]);
+
+    return { ok: true };
+  }
+
+  async deleteMe(userId: string) {
+    const deletedAt = new Date();
+    await this.prisma.$transaction([
+      this.prisma.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: deletedAt }
+      }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          email: `deleted-${userId}@deleted.fame4help.local`,
+          passwordHash: null,
+          status: UserStatus.DELETED,
+          deletedAt
+        }
+      })
+    ]);
+
     return { ok: true };
   }
 
@@ -242,6 +333,42 @@ export class AuthService {
 
   private withPepper(password: string) {
     return `${password}${this.config.get<string>("PASSWORD_PEPPER") ?? "dev-pepper"}`;
+  }
+
+  private async createPasswordResetToken(userId: string) {
+    const token = this.createSecureToken();
+    await this.prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: this.hashToken(token),
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+      }
+    });
+    return token;
+  }
+
+  private async createEmailVerificationToken(userId: string) {
+    const token = this.createSecureToken();
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        userId,
+        tokenHash: this.hashToken(token),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      }
+    });
+    return token;
+  }
+
+  private createSecureToken() {
+    return randomBytes(32).toString("base64url");
+  }
+
+  private hashToken(token: string) {
+    return createHash("sha256").update(`${token}${this.config.get<string>("PASSWORD_PEPPER") ?? "dev-pepper"}`).digest("hex");
+  }
+
+  private isProduction() {
+    return this.config.get<string>("NODE_ENV") === "production";
   }
 
   private verifyRefreshToken(refreshToken: string) {

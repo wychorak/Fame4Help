@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Post, UseGuards } from "@nestjs/common";
 import { AuthUser, CurrentUser } from "./current-user.decorator";
-import { ForgotPasswordDto, GoogleOAuthDto, LoginDto, LogoutDto, RefreshDto, RegisterDto, ResetPasswordDto } from "./dto";
+import { ForgotPasswordDto, GoogleOAuthDto, LoginDto, LogoutDto, RefreshDto, RegisterDto, ResetPasswordDto, VerifyEmailDto } from "./dto";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 
@@ -39,8 +39,19 @@ export class AuthController {
   }
 
   @Post("reset-password")
-  resetPassword(@Body() _dto: ResetPasswordDto) {
-    return this.auth.resetPassword();
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
+  }
+
+  @Post("verify-email")
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.auth.verifyEmail(dto.token);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete("me")
+  deleteMe(@CurrentUser() user: AuthUser) {
+    return this.auth.deleteMe(user.sub);
   }
 
   @Get("oauth/google")

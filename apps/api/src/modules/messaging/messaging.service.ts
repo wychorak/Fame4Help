@@ -42,6 +42,14 @@ export class MessagingService {
     });
   }
 
+  async isParticipant(conversationId: string, userId: string) {
+    const participant = await this.prisma.conversationParticipant.findUnique({
+      where: { conversationId_userId: { conversationId, userId } },
+      select: { id: true }
+    });
+    return Boolean(participant);
+  }
+
   async send(conversationId: string, senderId: string, dto: SendMessageDto) {
     if (!dto.body && !dto.imageUrl) throw new BadRequestException("Message requires text or image.");
     const participant = await this.prisma.conversationParticipant.findUnique({

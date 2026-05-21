@@ -6,6 +6,7 @@ import { campaignCategories } from "@fame4help/shared";
 import { CampaignCard } from "../components/CampaignCard";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
+import { useSessionStore } from "../store/session";
 
 type CampaignPreview = {
   id: string;
@@ -45,12 +46,13 @@ const demoCampaigns: CampaignPreview[] = [
 
 export function HomeScreen() {
   const navigation = useNavigation<any>();
+  const previewMode = useSessionStore((state) => state.previewMode);
   const { data, isFetching, isError } = useQuery({
     queryKey: ["campaigns", "home"],
     queryFn: () => api<CampaignPreview[]>("/campaigns"),
     retry: 1
   });
-  const campaigns = data?.length ? data : demoCampaigns;
+  const campaigns = data?.length ? data : previewMode ? demoCampaigns : [];
 
   return (
     <Screen>
@@ -72,7 +74,9 @@ export function HomeScreen() {
         ))}
       </View>
       {isFetching ? <Text style={styles.feedStatus}>Refreshing marketplace...</Text> : null}
-      {isError ? <Text style={styles.feedStatus}>Showing polished demo campaigns until the API is running.</Text> : null}
+      {isError && previewMode ? <Text style={styles.feedStatus}>Showing local preview campaigns.</Text> : null}
+      {isError && !previewMode ? <Text style={styles.feedStatus}>Could not load campaigns. Check connection and try again.</Text> : null}
+      {!isFetching && !campaigns.length ? <Text style={styles.feedStatus}>No campaigns available yet.</Text> : null}
       {campaigns.map((campaign) => (
         <CampaignCard
           key={campaign.id}

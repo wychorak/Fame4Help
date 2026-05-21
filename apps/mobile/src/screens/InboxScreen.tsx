@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
+import { useSessionStore } from "../store/session";
 
 type Conversation = {
   id: string;
@@ -18,12 +19,13 @@ const demoConversations: Conversation[] = [
 
 export function InboxScreen() {
   const navigation = useNavigation<any>();
+  const previewMode = useSessionStore((state) => state.previewMode);
   const { data, isError } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api<Conversation[]>("/conversations"),
     retry: 1
   });
-  const conversations = data?.length ? data : demoConversations;
+  const conversations = data?.length ? data : previewMode ? demoConversations : [];
 
   return (
     <Screen>
@@ -35,7 +37,9 @@ export function InboxScreen() {
           </View>
         ))}
       </View>
-      {isError ? <Text style={styles.status}>Showing demo conversations until the API is available.</Text> : null}
+      {isError && previewMode ? <Text style={styles.status}>Showing local preview conversations.</Text> : null}
+      {isError && !previewMode ? <Text style={styles.status}>Could not load conversations.</Text> : null}
+      {!conversations.length ? <Text style={styles.status}>No conversations yet.</Text> : null}
       <View style={styles.list}>
         {conversations.map((item) => (
           <Pressable key={item.id} style={styles.card} onPress={() => navigation.navigate("Conversation", { conversationId: item.id, title: titleFor(item) })}>
