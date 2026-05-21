@@ -1,5 +1,5 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, MessageCircle, SlidersHorizontal, X } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Screen } from "../components/Screen";
@@ -45,12 +45,26 @@ export function ApplicantsScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const campaign = route.params?.campaign;
+  const queryClient = useQueryClient();
   const { data, isError } = useQuery({
     queryKey: ["campaign-applicants", campaign.id],
     queryFn: () => api<Applicant[]>(`/campaigns/${campaign.id}/applications?sort=reach`),
     retry: 1
   });
   const applicants = data?.length ? data : demoApplicants;
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "ACCEPTED" | "REJECTED" }) =>
+      api<{ conversation?: { id: string } | null }>(`/campaigns/applications/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+      }),
+    onSuccess: (result, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["campaign-applicants", campaign.id] });
+      if (variables.status === "ACCEPTED") {
+        navigation.navigate("Conversation", { conversationId: result.conversation?.id, title: campaign.title });
+      }
+    }
+  });
 
   return (
     <Screen>
@@ -90,11 +104,22 @@ export function ApplicantsScreen() {
                 <Text style={styles.tag}>${item.proposedRate ?? "flexible"}</Text>
               </View>
               <View style={styles.actions}>
-                <Pressable style={styles.accept} onPress={() => navigation.navigate("Conversation", { title: profile?.username ?? "Creator" })}>
+                <Pressable
+                  style={styles.accept}
+                  onPress={() => {
+                    if (item.id.startsWith("demo-")) navigation.navigate("Conversation", { title: profile?.username ?? "Creator" });
+                    else statusMutation.mutate({ id: item.id, status: "ACCEPTED" });
+                  }}
+                >
                   <Check color="#101214" size={18} />
                   <Text style={styles.actionText}>Accept</Text>
                 </Pressable>
-                <Pressable style={styles.reject}>
+                <Pressable
+                  style={styles.reject}
+                  onPress={() => {
+                    if (!item.id.startsWith("demo-")) statusMutation.mutate({ id: item.id, status: "REJECTED" });
+                  }}
+                >
                   <X color="#59606A" size={18} />
                   <Text style={styles.rejectText}>Reject</Text>
                 </Pressable>

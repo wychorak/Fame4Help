@@ -169,8 +169,9 @@ export class CampaignsService {
       include: { campaign: true, applicant: true }
     });
 
+    let conversation = null;
     if (dto.status === ApplicationStatus.ACCEPTED) {
-      await this.prisma.conversation.create({
+      conversation = await this.prisma.conversation.create({
         data: {
           campaignId: updated.campaignId,
           participants: {
@@ -183,6 +184,6 @@ export class CampaignsService {
       });
     }
 
-    return updated;
+    return { application: updated, conversation };
   }
 }

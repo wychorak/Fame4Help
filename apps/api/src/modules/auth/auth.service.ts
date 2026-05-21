@@ -102,7 +102,7 @@ export class AuthService {
       }
     });
 
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, accountType, userId };
   }
 
   private withPepper(password: string) {

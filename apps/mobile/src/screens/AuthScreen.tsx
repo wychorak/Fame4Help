@@ -3,19 +3,39 @@ import { BlurView } from "expo-blur";
 import { ArrowRight, Instagram, Sparkles } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AccountType } from "@fame4help/shared";
+import { useState } from "react";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { Screen } from "../components/Screen";
 import { useSessionStore } from "../store/session";
+import { api } from "../services/api";
 
 export function AuthScreen() {
   const setSession = useSessionStore((state) => state.setSession);
+  const [accountType, setAccountType] = useState<AccountType>(AccountType.PublicFigure);
+  const [email, setEmail] = useState("creator@fame4help.com");
+  const [password, setPassword] = useState("Fame4HelpDemo123!");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [status, setStatus] = useState<string | undefined>();
 
-  const demoLogin = (accountType: AccountType) => {
-    setSession({
-      accessToken: "demo-access-token",
-      refreshToken: "demo-refresh-token",
-      accountType
-    });
+  const submit = async () => {
+    setStatus(undefined);
+    try {
+      const session = await api<{ accessToken: string; refreshToken: string; accountType: AccountType }>(
+        mode === "login" ? "/auth/login" : "/auth/register",
+        {
+          method: "POST",
+          body: JSON.stringify(mode === "login" ? { email, password } : { email, password, accountType })
+        }
+      );
+      setSession(session);
+    } catch (error) {
+      setStatus("API unavailable or account not ready. Using local preview session.");
+      setSession({
+        accessToken: "demo-access-token",
+        refreshToken: "demo-refresh-token",
+        accountType
+      });
+    }
   };
 
   return (
@@ -36,14 +56,26 @@ export function AuthScreen() {
         </Text>
 
         <View style={styles.roleRow}>
-          <Pressable onPress={() => demoLogin(AccountType.PublicFigure)} style={styles.roleCard}>
+          <Pressable
+            onPress={() => {
+              setAccountType(AccountType.PublicFigure);
+              setEmail("creator@fame4help.com");
+            }}
+            style={[styles.roleCard, accountType === AccountType.PublicFigure && styles.selectedRole]}
+          >
             <BlurView intensity={35} tint="light" style={styles.blurCard}>
               <Text style={styles.roleTitle}>Public Figure</Text>
               <Text style={styles.roleText}>Browse campaigns, apply and grow collaborations.</Text>
               <ArrowRight color="#101214" />
             </BlurView>
           </Pressable>
-          <Pressable onPress={() => demoLogin(AccountType.NeedCreator)} style={[styles.roleCard, styles.darkRole]}>
+          <Pressable
+            onPress={() => {
+              setAccountType(AccountType.NeedCreator);
+              setEmail("brand@fame4help.com");
+            }}
+            style={[styles.roleCard, styles.darkRole, accountType === AccountType.NeedCreator && styles.selectedDarkRole]}
+          >
             <View style={styles.darkRoleInner}>
               <Text style={[styles.roleTitle, styles.whiteText]}>Need a Creator</Text>
               <Text style={styles.darkRoleText}>Post offers and compare creator profiles.</Text>
@@ -53,9 +85,18 @@ export function AuthScreen() {
         </View>
 
         <View style={styles.form}>
-          <TextInput placeholder="Email" style={styles.input} keyboardType="email-address" />
-          <TextInput placeholder="Password" style={[styles.input, styles.lastInput]} secureTextEntry />
-          <PrimaryButton onPress={() => demoLogin(AccountType.PublicFigure)}>Continue</PrimaryButton>
+          <View style={styles.modeRow}>
+            <Pressable onPress={() => setMode("login")} style={[styles.modeButton, mode === "login" && styles.activeMode]}>
+              <Text style={styles.modeText}>Login</Text>
+            </Pressable>
+            <Pressable onPress={() => setMode("register")} style={[styles.modeButton, mode === "register" && styles.activeMode]}>
+              <Text style={styles.modeText}>Register</Text>
+            </Pressable>
+          </View>
+          <TextInput placeholder="Email" value={email} onChangeText={setEmail} style={styles.input} keyboardType="email-address" autoCapitalize="none" />
+          <TextInput placeholder="Password" value={password} onChangeText={setPassword} style={[styles.input, styles.lastInput]} secureTextEntry />
+          {status ? <Text style={styles.status}>{status}</Text> : null}
+          <PrimaryButton onPress={submit}>Continue</PrimaryButton>
           <View style={styles.oauthRow}>
             <Text style={styles.oauthText}>Google</Text>
             <View style={styles.oauthItem}>
@@ -115,6 +156,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 28
   },
+  selectedRole: {
+    borderWidth: 2,
+    borderColor: "#8ACE00"
+  },
   blurCard: {
     minHeight: 160,
     justifyContent: "space-between",
@@ -122,6 +167,10 @@ const styles = StyleSheet.create({
   },
   darkRole: {
     backgroundColor: "#101214"
+  },
+  selectedDarkRole: {
+    borderWidth: 2,
+    borderColor: "#8ACE00"
   },
   darkRoleInner: {
     minHeight: 160,
@@ -154,6 +203,26 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     padding: 20
   },
+  modeRow: {
+    marginBottom: 12,
+    flexDirection: "row",
+    gap: 8
+  },
+  modeButton: {
+    flex: 1,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 21,
+    backgroundColor: "#F4F6F8"
+  },
+  activeMode: {
+    backgroundColor: "#DCFCE7"
+  },
+  modeText: {
+    fontWeight: "800",
+    color: "#101214"
+  },
   input: {
     marginBottom: 12,
     height: 48,
@@ -163,6 +232,11 @@ const styles = StyleSheet.create({
   },
   lastInput: {
     marginBottom: 16
+  },
+  status: {
+    marginBottom: 12,
+    color: "#59606A",
+    fontWeight: "600"
   },
   oauthRow: {
     marginTop: 16,

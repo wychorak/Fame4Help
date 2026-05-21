@@ -1,7 +1,10 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus, Send } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Screen } from "../components/Screen";
+import { api } from "../services/api";
 
 const messages = [
   { id: "1", mine: false, body: "Hey, thanks for applying. Your profile looks like a strong fit." },
@@ -13,6 +16,28 @@ export function ConversationScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const title = route.params?.title ?? "Private chat";
+  const conversationId = route.params?.conversationId as string | undefined;
+  const [draft, setDraft] = useState("");
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["conversation-messages", conversationId],
+    queryFn: () => api<Array<{ id: string; body?: string | null; senderId: string }>>(`/conversations/${conversationId}/messages`),
+    enabled: Boolean(conversationId && !conversationId.startsWith("demo-")),
+    retry: 1
+  });
+  const sendMutation = useMutation({
+    mutationFn: () =>
+      api(`/conversations/${conversationId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ body: draft })
+      }),
+    onSuccess: () => {
+      setDraft("");
+      void queryClient.invalidateQueries({ queryKey: ["conversation-messages", conversationId] });
+      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    }
+  });
+  const visibleMessages = data?.map((message) => ({ id: message.id, mine: false, body: message.body ?? "" })) ?? messages;
 
   return (
     <Screen>
@@ -24,7 +49,7 @@ export function ConversationScreen() {
       <Text style={styles.subtitle}>Collaboration private conversation</Text>
 
       <View style={styles.thread}>
-        {messages.map((message) => (
+        {visibleMessages.map((message) => (
           <View key={message.id} style={[styles.bubble, message.mine ? styles.mine : styles.theirs]}>
             <Text style={[styles.messageText, message.mine ? styles.mineText : styles.theirsText]}>{message.body}</Text>
           </View>
@@ -33,10 +58,15 @@ export function ConversationScreen() {
 
       <View style={styles.composer}>
         <ImagePlus color="#59606A" />
-        <TextInput placeholder="Write a message" style={styles.input} />
-        <View style={styles.send}>
+        <TextInput placeholder="Write a message" value={draft} onChangeText={setDraft} style={styles.input} />
+        <Pressable
+          style={styles.send}
+          onPress={() => {
+            if (conversationId && !conversationId.startsWith("demo-") && draft.trim()) sendMutation.mutate();
+          }}
+        >
           <Send color="#101214" size={18} />
-        </View>
+        </Pressable>
       </View>
     </Screen>
   );

@@ -1,13 +1,30 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
 import { Screen } from "../components/Screen";
+import { api } from "../services/api";
 
-const conversations = [
-  { name: "Lena Studio", preview: "Can we do 2 reels and 3 stories?", folder: "Main" },
-  { name: "Nova Gadgets", preview: "New application for your campaign.", folder: "New" },
-  { name: "Suspicious account", preview: "Hidden by safety filters.", folder: "Spam" }
+type Conversation = {
+  id: string;
+  participants: Array<{ folder: string; user?: { profile?: { username: string } | null } }>;
+  messages: Array<{ body?: string | null; createdAt: string }>;
+};
+
+const demoConversations: Conversation[] = [
+  { id: "demo-1", participants: [{ folder: "MAIN", user: { profile: { username: "lena.creator" } } }], messages: [{ body: "Can we do 2 reels and 3 stories?", createdAt: new Date().toISOString() }] },
+  { id: "demo-2", participants: [{ folder: "NEW", user: { profile: { username: "nova.gadgets" } } }], messages: [{ body: "New application for your campaign.", createdAt: new Date().toISOString() }] },
+  { id: "demo-3", participants: [{ folder: "SPAM", user: { profile: { username: "safety-hidden" } } }], messages: [{ body: "Hidden by safety filters.", createdAt: new Date().toISOString() }] }
 ];
 
 export function InboxScreen() {
+  const navigation = useNavigation<any>();
+  const { data, isError } = useQuery({
+    queryKey: ["conversations"],
+    queryFn: () => api<Conversation[]>("/conversations"),
+    retry: 1
+  });
+  const conversations = data?.length ? data : demoConversations;
+
   return (
     <Screen>
       <Text style={styles.title}>Messages</Text>
@@ -18,17 +35,22 @@ export function InboxScreen() {
           </View>
         ))}
       </View>
+      {isError ? <Text style={styles.status}>Showing demo conversations until the API is available.</Text> : null}
       <View style={styles.list}>
         {conversations.map((item) => (
-          <View key={item.name} style={styles.card}>
-            <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.preview}>{item.preview}</Text>
-            <Text style={styles.meta}>{item.folder}</Text>
-          </View>
+          <Pressable key={item.id} style={styles.card} onPress={() => navigation.navigate("Conversation", { conversationId: item.id, title: titleFor(item) })}>
+            <Text style={styles.name}>{titleFor(item)}</Text>
+            <Text style={styles.preview}>{item.messages[0]?.body ?? "No messages yet"}</Text>
+            <Text style={styles.meta}>{item.participants[0]?.folder ?? "MAIN"}</Text>
+          </Pressable>
         ))}
       </View>
     </Screen>
   );
+}
+
+function titleFor(conversation: Conversation) {
+  return conversation.participants.find((participant) => participant.user?.profile?.username)?.user?.profile?.username ?? "Private conversation";
 }
 
 const styles = StyleSheet.create({
@@ -55,6 +77,11 @@ const styles = StyleSheet.create({
   list: {
     marginTop: 24,
     gap: 12
+  },
+  status: {
+    marginTop: 14,
+    color: "#59606A",
+    fontWeight: "600"
   },
   card: {
     borderRadius: 28,

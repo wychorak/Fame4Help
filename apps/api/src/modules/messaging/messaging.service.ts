@@ -10,7 +10,7 @@ export class MessagingService {
     return this.prisma.conversation.findMany({
       where: { participants: { some: { userId } } },
       include: {
-        participants: true,
+        participants: { include: { user: { include: { profile: true } } } },
         messages: { orderBy: { createdAt: "desc" }, take: 1 }
       },
       orderBy: { updatedAt: "desc" }
@@ -44,6 +44,10 @@ export class MessagingService {
 
   async send(conversationId: string, senderId: string, dto: SendMessageDto) {
     if (!dto.body && !dto.imageUrl) throw new BadRequestException("Message requires text or image.");
+    const participant = await this.prisma.conversationParticipant.findUnique({
+      where: { conversationId_userId: { conversationId, userId: senderId } }
+    });
+    if (!participant) throw new BadRequestException("You are not a participant in this conversation.");
     return this.prisma.message.create({
       data: {
         conversationId,
