@@ -11,6 +11,13 @@ type Applicant = {
   proposedRate?: number | null;
   deliverables?: string[];
   status: string;
+  match?: {
+    percentage: number;
+    followerOk: boolean;
+    platformOk: boolean;
+    categoryOk: boolean;
+    rankOk: boolean;
+  } | null;
   applicant: {
     profile?: {
       username: string;
@@ -29,6 +36,7 @@ const demoApplicants: Applicant[] = [
     proposedRate: 1400,
     deliverables: ["1 reel", "3 stories"],
     status: "PENDING",
+    match: { percentage: 100, followerOk: true, platformOk: true, categoryOk: true, rankOk: true },
     applicant: { profile: { username: "lena.creator", followerCount: 68000, reachRankKey: "r30k_75k", categories: ["Technology", "Travel"], mainPlatform: "INSTAGRAM" } }
   },
   {
@@ -37,6 +45,7 @@ const demoApplicants: Applicant[] = [
     proposedRate: 900,
     deliverables: ["1 TikTok", "1 short"],
     status: "PENDING",
+    match: { percentage: 75, followerOk: true, platformOk: true, categoryOk: true, rankOk: false },
     applicant: { profile: { username: "pixel.launch", followerCount: 24000, reachRankKey: "r10k_30k", categories: ["Gaming", "Technology"], mainPlatform: "TIKTOK" } }
   }
 ];
@@ -102,6 +111,13 @@ export function ApplicantsScreen() {
               <View style={styles.tags}>
                 <Text style={styles.tag}>{profile?.mainPlatform ?? "PLATFORM"}</Text>
                 <Text style={styles.tag}>${item.proposedRate ?? "flexible"}</Text>
+                <Text style={[styles.tag, styles.matchTag]}>{item.match?.percentage ?? 0}% match</Text>
+              </View>
+              <View style={styles.matchRow}>
+                <Text style={item.match?.followerOk ? styles.matchOk : styles.matchMiss}>Reach</Text>
+                <Text style={item.match?.platformOk ? styles.matchOk : styles.matchMiss}>Platform</Text>
+                <Text style={item.match?.categoryOk ? styles.matchOk : styles.matchMiss}>Category</Text>
+                <Text style={item.match?.rankOk ? styles.matchOk : styles.matchMiss}>Rank</Text>
               </View>
               <View style={styles.actions}>
                 <Pressable
@@ -154,6 +170,10 @@ const styles = StyleSheet.create({
   pitch: { marginTop: 10, lineHeight: 21, color: "#334155" },
   tags: { marginTop: 12, flexDirection: "row", gap: 8 },
   tag: { overflow: "hidden", borderRadius: 999, backgroundColor: "#DCFCE7", paddingHorizontal: 10, paddingVertical: 6, fontWeight: "700", color: "#101214" },
+  matchTag: { backgroundColor: "#E0E7FF" },
+  matchRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  matchOk: { borderRadius: 999, backgroundColor: "#F0FCE7", paddingHorizontal: 8, paddingVertical: 5, fontSize: 11, fontWeight: "800", color: "#166534" },
+  matchMiss: { borderRadius: 999, backgroundColor: "#F4F6F8", paddingHorizontal: 8, paddingVertical: 5, fontSize: 11, fontWeight: "800", color: "#64748B" },
   actions: { marginTop: 14, flexDirection: "row", gap: 8 },
   accept: { flex: 1, height: 42, borderRadius: 21, backgroundColor: "#8ACE00", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   reject: { flex: 1, height: 42, borderRadius: 21, backgroundColor: "#F4F6F8", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },

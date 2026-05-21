@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { ApplicationStatus, CampaignStatus, Prisma } from "@prisma/client";
+import { AccountType, ApplicationStatus, Campaign, CampaignStatus, MainPlatform, Prisma, Profile } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ApplicationQueryDto, ApplyCampaignDto, CampaignQueryDto, CreateCampaignDto, UpdateApplicationStatusDto } from "./dto";
 
@@ -35,6 +35,10 @@ export class CampaignsService {
     if (dto.categories.length > 3) throw new BadRequestException("Select up to 3 categories.");
     if (!dto.isBarter && !dto.isPaid) throw new BadRequestException("Choose barter or paid collaboration.");
 
+    const owner = await this.prisma.user.findUnique({ where: { id: ownerId } });
+    if (!owner || owner.accountType === AccountType.PUBLIC_FIGURE) {
+      throw new BadRequestException("Only campaign owners can publish offers.");
+    }
     const profile = await this.prisma.profile.findUnique({ where: { userId: ownerId } });
     return this.prisma.campaign.create({
       data: {
@@ -80,16 +84,31 @@ export class CampaignsService {
     };
   }
 
-  apply(campaignId: string, applicantId: string, dto: ApplyCampaignDto) {
-    return this.prisma.application.create({
-      data: {
-        campaignId,
-        applicantId,
-        pitch: dto.pitch ?? null,
-        proposedRate: dto.proposedRate ?? null,
-        deliverables: dto.deliverables ?? []
+  async apply(campaignId: string, applicantId: string, dto: ApplyCampaignDto) {
+    const [campaign, applicant] = await Promise.all([
+      this.prisma.campaign.findUnique({ where: { id: campaignId } }),
+      this.prisma.user.findUnique({ where: { id: applicantId }, include: { profile: true } })
+    ]);
+    if (!campaign || campaign.status !== CampaignStatus.PUBLISHED) throw new BadRequestException("Campaign is not open.");
+    if (campaign.ownerId === applicantId) throw new BadRequestException("You cannot apply to your own campaign.");
+    if (!applicant || applicant.accountType !== AccountType.PUBLIC_FIGURE) throw new BadRequestException("Only public figures can apply.");
+
+    try {
+      return await this.prisma.application.create({
+        data: {
+          campaignId,
+          applicantId,
+          pitch: dto.pitch ?? null,
+          proposedRate: dto.proposedRate ?? null,
+          deliverables: dto.deliverables ?? []
+        }
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new BadRequestException("You have already applied to this campaign.");
       }
-    });
+      throw error;
+    }
   }
 
   save(campaignId: string, userId: string) {
@@ -100,7 +119,8 @@ export class CampaignsService {
     });
   }
 
-  async stats(campaignId: string) {
+  async stats(ownerId: string, campaignId: string) {
+    await this.assertCampaignOwner(ownerId, campaignId);
     const [campaign, applicationCounts] = await Promise.all([
       this.prisma.campaign.findUnique({
         where: { id: campaignId },
@@ -126,7 +146,8 @@ export class CampaignsService {
     };
   }
 
-  applications(campaignId: string, query: ApplicationQueryDto) {
+  async applications(ownerId: string, campaignId: string, query: ApplicationQueryDto) {
+    const campaign = await this.assertCampaignOwner(ownerId, campaignId);
     const where: Prisma.ApplicationWhereInput = {
       campaignId,
       ...(query.status ? { status: query.status } : {}),
@@ -139,7 +160,7 @@ export class CampaignsService {
       }
     };
 
-    return this.prisma.application.findMany({
+    const applications = await this.prisma.application.findMany({
       where,
       include: { applicant: { include: { profile: true } } },
       orderBy:
@@ -149,6 +170,10 @@ export class CampaignsService {
             ? { proposedRate: "asc" }
             : { createdAt: "desc" }
     });
+    return applications.map((application) => ({
+      ...application,
+      match: application.applicant.profile ? requirementMatch(campaign, application.applicant.profile) : null
+    }));
   }
 
   async updateApplicationStatus(ownerId: string, applicationId: string, dto: UpdateApplicationStatusDto) {
@@ -186,4 +211,30 @@ export class CampaignsService {
 
     return { application: updated, conversation };
   }
+
+  private async assertCampaignOwner(ownerId: string, campaignId: string) {
+    const campaign = await this.prisma.campaign.findUnique({ where: { id: campaignId } });
+    if (!campaign || campaign.ownerId !== ownerId) {
+      throw new BadRequestException("Campaign not found for this owner.");
+    }
+    return campaign;
+  }
+}
+
+function requirementMatch(campaign: Campaign, profile: Profile) {
+  const followerOk = !campaign.requiredFollowerMin || profile.followerCount >= campaign.requiredFollowerMin;
+  const rankOk = !campaign.requiredRankKey || profile.reachRankKey === campaign.requiredRankKey || profile.followerCount >= (campaign.requiredFollowerMin ?? 0);
+  const platformOk = !campaign.requiredPlatforms.length || (profile.mainPlatform !== null && campaign.requiredPlatforms.includes(profile.mainPlatform as MainPlatform));
+  const categoryOk = !campaign.categories.length || campaign.categories.some((category) => profile.categories.includes(category));
+  const score = [followerOk, rankOk, platformOk, categoryOk].filter(Boolean).length;
+
+  return {
+    followerOk,
+    rankOk,
+    platformOk,
+    categoryOk,
+    score,
+    total: 4,
+    percentage: Math.round((score / 4) * 100)
+  };
 }

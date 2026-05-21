@@ -1,13 +1,54 @@
 import { Settings, ShieldCheck } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
-import { reachRanks } from "@fame4help/shared";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { rankForFollowers } from "@fame4help/shared";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { RankBadge } from "../components/RankBadge";
 import { Screen } from "../components/Screen";
 import { useSessionStore } from "../store/session";
+import { api } from "../services/api";
+
+type Profile = {
+  username: string;
+  bio?: string | null;
+  followerCount: number;
+  reachRankKey: string;
+  categories: string[];
+  mainPlatform?: string | null;
+};
 
 export function ProfileScreen() {
   const logout = useSessionStore((state) => state.logout);
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["profile", "me"],
+    queryFn: () => api<Profile>("/profiles/me"),
+    retry: 1
+  });
+  const profile = data ?? {
+    username: "famecreator",
+    bio: "Premium creator profile with achievements, rates and social proof.",
+    followerCount: 68000,
+    reachRankKey: "r30k_75k",
+    categories: ["Technology", "Travel"],
+    mainPlatform: "INSTAGRAM"
+  };
+  const [followers, setFollowers] = useState(String(profile.followerCount));
+  const [bio, setBio] = useState(profile.bio ?? "");
+  const updateMutation = useMutation({
+    mutationFn: () =>
+      api("/profiles/me", {
+        method: "PATCH",
+        body: JSON.stringify({
+          followerCount: Number(followers),
+          bio,
+          categories: profile.categories.length ? profile.categories : ["Technology"]
+        })
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["profile", "me"] })
+  });
+  const rank = rankForFollowers(Number(followers) || profile.followerCount);
 
   return (
     <Screen>
@@ -17,11 +58,26 @@ export function ProfileScreen() {
       </View>
       <View style={styles.heroCard}>
         <View style={styles.avatar} />
-        <Text style={styles.username}>@famecreator</Text>
-        <Text style={styles.bio}>Premium creator profile with achievements, rates and social proof.</Text>
+        <Text style={styles.username}>@{profile.username}</Text>
+        <Text style={styles.bio}>{profile.bio ?? "Tell brands what makes your audience valuable."}</Text>
         <View style={styles.badgeWrap}>
-          <RankBadge rank={reachRanks[5]!} />
+          <RankBadge rank={rank} />
         </View>
+      </View>
+
+      <View style={styles.editor}>
+        <Text style={styles.editorTitle}>Creator data</Text>
+        <Text style={styles.label}>Follower count</Text>
+        <TextInput value={followers} onChangeText={setFollowers} keyboardType="number-pad" style={styles.input} />
+        <Text style={styles.label}>Bio</Text>
+        <TextInput value={bio} onChangeText={setBio} multiline style={styles.textarea} />
+        <View style={styles.categoryRow}>
+          {profile.categories.map((category) => (
+            <Text key={category} style={styles.category}>{category}</Text>
+          ))}
+          <Text style={styles.category}>{profile.mainPlatform ?? "PLATFORM"}</Text>
+        </View>
+        <PrimaryButton onPress={() => updateMutation.mutate()}>{updateMutation.isPending ? "Saving..." : "Save profile"}</PrimaryButton>
       </View>
 
       <View style={styles.safety}>
@@ -88,6 +144,49 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: "#F4F6F8",
     padding: 20
+  },
+  editor: {
+    marginTop: 24,
+    borderRadius: 28,
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+    gap: 10
+  },
+  editorTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#101214"
+  },
+  label: {
+    marginTop: 6,
+    fontWeight: "800",
+    color: "#101214"
+  },
+  input: {
+    height: 52,
+    borderRadius: 22,
+    backgroundColor: "#F4F6F8",
+    paddingHorizontal: 16
+  },
+  textarea: {
+    minHeight: 104,
+    borderRadius: 22,
+    backgroundColor: "#F4F6F8",
+    padding: 16,
+    textAlignVertical: "top"
+  },
+  categoryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  category: {
+    borderRadius: 999,
+    backgroundColor: "#DCFCE7",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontWeight: "800",
+    color: "#101214"
   },
   safetyTitleRow: {
     flexDirection: "row",

@@ -38,14 +38,14 @@ export class CampaignsController {
 
   @UseGuards(JwtAuthGuard)
   @Get(":id/applications")
-  applications(@Param("id") id: string, @Query() query: ApplicationQueryDto) {
-    return this.campaigns.applications(id, query);
+  applications(@CurrentUser() user: AuthUser, @Param("id") id: string, @Query() query: ApplicationQueryDto) {
+    return this.campaigns.applications(user.sub, id, query);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get(":id/stats")
-  stats(@Param("id") id: string) {
-    return this.campaigns.stats(id);
+  stats(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.campaigns.stats(user.sub, id);
   }
 
   @UseGuards(JwtAuthGuard)
