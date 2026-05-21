@@ -53,6 +53,16 @@ curl http://localhost:3000/v1/health
 
 The iOS bundle identifier is `com.fame4help.com`. Place `GoogleService-Info.plist` in `apps/mobile/GoogleService-Info.plist` locally or inject it through EAS secrets. Do not commit Firebase service account private keys.
 
+The mobile app reads Firebase client config from `GoogleService-Info.plist` through `apps/mobile/app.config.js`, then initializes Firestore in `apps/mobile/src/services/firebase.ts`. Firestore is used only for mobile infrastructure data such as app installations and lightweight client events. Marketplace data stays in NestJS + PostgreSQL.
+
+Deploy Firestore rules with:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+Before production, enable App Check enforcement for Firestore in Firebase Console. Without App Check enforcement, client-side Firestore writes are not strong enough for sensitive data.
+
 ## App Store Readiness
 
 Fame4Help includes the required UGC safety surfaces in the product architecture: report, block, content moderation, support contact, account deletion, legal pages, and admin review queues.

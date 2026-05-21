@@ -18,6 +18,7 @@ import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
 import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { useSessionStore } from "./src/store/session";
 import { registerForPushNotificationsAsync } from "./src/services/notifications";
+import { logFirebaseAppEvent, syncFirebaseInstallation } from "./src/services/firebase";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -57,10 +58,37 @@ function AppStack() {
 export default function App() {
   const scheme = useColorScheme();
   const accessToken = useSessionStore((state) => state.accessToken);
+  const accountType = useSessionStore((state) => state.accountType);
+  const userId = useSessionStore((state) => state.userId);
 
   useEffect(() => {
-    void registerForPushNotificationsAsync();
-  }, []);
+    let cancelled = false;
+
+    async function syncMobileInfra() {
+      const pushToken = await registerForPushNotificationsAsync();
+      if (cancelled) {
+        return;
+      }
+
+      await syncFirebaseInstallation({
+        userId,
+        accountType,
+        pushToken: pushToken?.data
+      });
+
+      if (accessToken) {
+        await logFirebaseAppEvent("session_authenticated", {
+          accountType: accountType ?? null
+        });
+      }
+    }
+
+    void syncMobileInfra().catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, accountType, userId]);
 
   return (
     <QueryClientProvider client={queryClient}>
