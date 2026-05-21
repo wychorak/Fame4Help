@@ -1,13 +1,25 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
-import { ArrowRight, Instagram, Sparkles } from "lucide-react-native";
+import * as Google from "expo-auth-session/providers/google";
+import Constants from "expo-constants";
+import * as WebBrowser from "expo-web-browser";
+import { ArrowRight, Chrome, Instagram, Sparkles } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AccountType } from "@fame4help/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { Screen } from "../components/Screen";
 import { useSessionStore } from "../store/session";
 import { api } from "../services/api";
+
+WebBrowser.maybeCompleteAuthSession();
+
+type AuthSession = {
+  accessToken: string;
+  refreshToken: string;
+  accountType: AccountType;
+  userId?: string;
+};
 
 export function AuthScreen() {
   const setSession = useSessionStore((state) => state.setSession);
@@ -16,11 +28,33 @@ export function AuthScreen() {
   const [password, setPassword] = useState("Fame4HelpDemo123!");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [status, setStatus] = useState<string | undefined>();
+  const googleWebClientId = Constants.expoConfig?.extra?.googleWebClientId as string | undefined;
+  const googleIosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | undefined;
+  const googleEnabled = Boolean(googleWebClientId || googleIosClientId);
+  const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
+    ...(googleWebClientId ? { webClientId: googleWebClientId } : {}),
+    ...(googleIosClientId ? { iosClientId: googleIosClientId } : {}),
+    selectAccount: true
+  });
+
+  useEffect(() => {
+    if (googleResponse?.type !== "success") {
+      return;
+    }
+
+    const idToken = googleResponse.params.id_token;
+    if (!idToken) {
+      setStatus("Google did not return an ID token.");
+      return;
+    }
+
+    void completeGoogleLogin(idToken);
+  }, [googleResponse]);
 
   const submit = async () => {
     setStatus(undefined);
     try {
-      const session = await api<{ accessToken: string; refreshToken: string; accountType: AccountType }>(
+      const session = await api<AuthSession>(
         mode === "login" ? "/auth/login" : "/auth/register",
         {
           method: "POST",
@@ -29,13 +63,40 @@ export function AuthScreen() {
       );
       setSession(session);
     } catch (error) {
-      setStatus("API unavailable or account not ready. Using local preview session.");
-      setSession({
-        accessToken: "demo-access-token",
-        refreshToken: "demo-refresh-token",
-        accountType
-      });
+      setStatus(readError(error));
     }
+  };
+
+  const completeGoogleLogin = async (idToken: string) => {
+    setStatus("Signing in with Google...");
+    try {
+      const session = await api<AuthSession>("/auth/oauth/google", {
+        method: "POST",
+        body: JSON.stringify({ idToken, accountType })
+      });
+      setSession(session);
+    } catch (error) {
+      setStatus(readError(error));
+    }
+  };
+
+  const startGoogleLogin = async () => {
+    if (!googleEnabled) {
+      setStatus("Google login needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID or EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID.");
+      return;
+    }
+
+    setStatus(undefined);
+    await promptGoogle();
+  };
+
+  const startPreview = () => {
+    setStatus("Local preview session only. API auth was not used.");
+    setSession({
+      accessToken: "demo-access-token",
+      refreshToken: "demo-refresh-token",
+      accountType
+    });
   };
 
   return (
@@ -98,16 +159,30 @@ export function AuthScreen() {
           {status ? <Text style={styles.status}>{status}</Text> : null}
           <PrimaryButton onPress={submit}>Continue</PrimaryButton>
           <View style={styles.oauthRow}>
-            <Text style={styles.oauthText}>Google</Text>
+            <Pressable onPress={startGoogleLogin} disabled={!googleRequest && googleEnabled} style={styles.oauthItem}>
+              <Chrome size={16} color="#59606A" />
+              <Text style={[styles.oauthText, styles.oauthIconText]}>Google</Text>
+            </Pressable>
             <View style={styles.oauthItem}>
               <Instagram size={16} color="#59606A" />
               <Text style={[styles.oauthText, styles.oauthIconText]}>Instagram</Text>
             </View>
           </View>
+          <Pressable onPress={startPreview} style={styles.previewButton}>
+            <Text style={styles.previewText}>Open local preview</Text>
+          </Pressable>
         </View>
       </LinearGradient>
     </Screen>
   );
+}
+
+function readError(error: unknown) {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Something went wrong. Please try again.";
 }
 
 const styles = StyleSheet.create({
@@ -254,5 +329,13 @@ const styles = StyleSheet.create({
   },
   oauthIconText: {
     marginLeft: 4
+  },
+  previewButton: {
+    marginTop: 14,
+    alignItems: "center"
+  },
+  previewText: {
+    color: "#8ACE00",
+    fontWeight: "800"
   }
 });

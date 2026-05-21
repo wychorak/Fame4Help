@@ -90,6 +90,7 @@ model User {
   deletedAt         DateTime?
   profile           Profile?
   sessions          Session[]
+  oauthAccounts     OAuthAccount[]
   ownedCampaigns    Campaign[]
   applications      Application[]
   savedCampaigns    SavedCampaign[]
@@ -109,6 +110,20 @@ model User {
   updatedAt         DateTime           @updatedAt
 
   @@index([accountType, status])
+}
+
+model OAuthAccount {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String
+  providerUserId String
+  email          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([provider, providerUserId])
+  @@index([userId, provider])
 }
 
 model Session {

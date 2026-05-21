@@ -3,8 +3,9 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { AccountType, UserStatus } from "@prisma/client";
 import * as argon2 from "argon2";
+import { OAuth2Client } from "google-auth-library";
 import { PrismaService } from "../prisma/prisma.service";
-import { LoginDto, RegisterDto } from "./dto";
+import { GoogleOAuthDto, LoginDto, RegisterDto } from "./dto";
 
 @Injectable()
 export class AuthService {
@@ -15,6 +16,10 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
+    if (dto.accountType === AccountType.ADMIN) {
+      throw new BadRequestException("Admin accounts cannot be self-registered.");
+    }
+
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase() } });
     if (existing) {
       throw new BadRequestException("Email is already registered.");
@@ -62,13 +67,143 @@ export class AuthService {
 
   async refresh(refreshToken: string) {
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; email: string; accountType: AccountType }>(refreshToken, {
-        secret: this.config.get<string>("JWT_REFRESH_SECRET") ?? "dev-refresh-secret"
+      const payload = await this.verifyRefreshToken(refreshToken);
+      const session = await this.findValidSession(payload.sub, refreshToken);
+      if (!session) {
+        throw new UnauthorizedException("Invalid refresh token.");
+      }
+
+      await this.prisma.session.update({
+        where: { id: session.id },
+        data: { revokedAt: new Date() }
       });
-      return this.issueTokens(payload.sub, payload.email, payload.accountType);
+
+      const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+      if (!user || user.status === UserStatus.DELETED || user.status === UserStatus.SUSPENDED) {
+        throw new UnauthorizedException("Invalid refresh token.");
+      }
+
+      return this.issueTokens(user.id, user.email, user.accountType, session.deviceId ?? undefined);
     } catch {
       throw new UnauthorizedException("Invalid refresh token.");
     }
+  }
+
+  async logout(refreshToken: string) {
+    try {
+      const payload = await this.verifyRefreshToken(refreshToken);
+      const session = await this.findValidSession(payload.sub, refreshToken);
+      if (session) {
+        await this.prisma.session.update({
+          where: { id: session.id },
+          data: { revokedAt: new Date() }
+        });
+      }
+    } catch {
+      // Logout should be idempotent and should not reveal token validity.
+    }
+
+    return { ok: true };
+  }
+
+  async googleLogin(dto: GoogleOAuthDto) {
+    if (dto.accountType === AccountType.ADMIN) {
+      throw new BadRequestException("Admin accounts cannot be self-registered.");
+    }
+
+    const clientIds = this.getGoogleClientIds();
+    if (clientIds.length === 0) {
+      throw new BadRequestException("Google OAuth client IDs are not configured.");
+    }
+
+    let ticket;
+    try {
+      ticket = await new OAuth2Client().verifyIdToken({
+        idToken: dto.idToken,
+        audience: clientIds
+      });
+    } catch {
+      throw new UnauthorizedException("Invalid Google token.");
+    }
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email) {
+      throw new UnauthorizedException("Invalid Google token.");
+    }
+
+    const email = payload.email.toLowerCase();
+    const googleSub = payload.sub;
+    const emailVerifiedAt = payload.email_verified ? new Date() : null;
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const linkedAccount = await tx.oAuthAccount.findUnique({
+        where: {
+          provider_providerUserId: {
+            provider: "google",
+            providerUserId: googleSub
+          }
+        },
+        include: { user: true }
+      });
+
+      if (linkedAccount) {
+        return linkedAccount.user;
+      }
+
+      const existingUser = await tx.user.findUnique({ where: { email } });
+      if (existingUser) {
+        if (existingUser.status === UserStatus.DELETED || existingUser.status === UserStatus.SUSPENDED) {
+          throw new UnauthorizedException("Account is not available.");
+        }
+
+        await tx.oAuthAccount.create({
+          data: {
+            userId: existingUser.id,
+            provider: "google",
+            providerUserId: googleSub,
+            email
+          }
+        });
+        return existingUser;
+      }
+
+      const accountType = dto.accountType ?? AccountType.PUBLIC_FIGURE;
+      return tx.user.create({
+        data: {
+          email,
+          accountType,
+          status: payload.email_verified ? UserStatus.ACTIVE : UserStatus.PENDING_EMAIL,
+          emailVerifiedAt,
+          settings: { create: {} },
+          oauthAccounts: {
+            create: {
+              provider: "google",
+              providerUserId: googleSub,
+              email
+            }
+          },
+          profile: {
+            create: {
+              username: await this.createUsername(email),
+              profileTheme: accountType === AccountType.PUBLIC_FIGURE ? "instagram" : "tech"
+            }
+          }
+        }
+      });
+    });
+
+    if (user.status === UserStatus.DELETED || user.status === UserStatus.SUSPENDED) {
+      throw new UnauthorizedException("Account is not available.");
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        lastLoginAt: new Date(),
+        ...(emailVerifiedAt && !user.emailVerifiedAt ? { emailVerifiedAt, status: UserStatus.ACTIVE } : {})
+      }
+    });
+
+    return this.issueTokens(user.id, user.email, user.accountType, dto.deviceId);
   }
 
   forgotPassword(email: string) {
@@ -107,6 +242,41 @@ export class AuthService {
 
   private withPepper(password: string) {
     return `${password}${this.config.get<string>("PASSWORD_PEPPER") ?? "dev-pepper"}`;
+  }
+
+  private verifyRefreshToken(refreshToken: string) {
+    return this.jwt.verifyAsync<{ sub: string; email: string; accountType: AccountType }>(refreshToken, {
+      secret: this.config.get<string>("JWT_REFRESH_SECRET") ?? "dev-refresh-secret"
+    });
+  }
+
+  private async findValidSession(userId: string, refreshToken: string) {
+    const sessions = await this.prisma.session.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() }
+      },
+      orderBy: { createdAt: "desc" },
+      take: 10
+    });
+
+    for (const session of sessions) {
+      if (await argon2.verify(session.refreshTokenHash, refreshToken)) {
+        return session;
+      }
+    }
+
+    return null;
+  }
+
+  private getGoogleClientIds() {
+    return [
+      ...(this.config.get<string>("GOOGLE_OAUTH_CLIENT_IDS") ?? "").split(","),
+      this.config.get<string>("GOOGLE_CLIENT_ID") ?? ""
+    ]
+      .map((clientId) => clientId.trim())
+      .filter(Boolean);
   }
 
   private async createUsername(email: string) {

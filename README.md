@@ -33,6 +33,11 @@ npm run dev:mobile
 
 Copy `.env.example` to `.env` and fill secrets before using OAuth, Firebase Admin, S3, Stripe, or email sending.
 
+For Google sign-in, configure OAuth client IDs in both layers:
+
+- API: `GOOGLE_OAUTH_CLIENT_IDS` accepts comma-separated Web/iOS client IDs and is used to verify Google ID tokens.
+- Mobile: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` are read by `apps/mobile/app.config.js`.
+
 Demo seed accounts:
 
 - Brand: `brand@fame4help.com` / `Fame4HelpDemo123!`

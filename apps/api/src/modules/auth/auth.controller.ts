@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { AuthUser, CurrentUser } from "./current-user.decorator";
-import { ForgotPasswordDto, LoginDto, RefreshDto, RegisterDto, ResetPasswordDto } from "./dto";
+import { ForgotPasswordDto, GoogleOAuthDto, LoginDto, LogoutDto, RefreshDto, RegisterDto, ResetPasswordDto } from "./dto";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 
@@ -23,6 +23,16 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken);
   }
 
+  @Post("logout")
+  logout(@Body() dto: LogoutDto) {
+    return this.auth.logout(dto.refreshToken);
+  }
+
+  @Post("oauth/google")
+  googleLogin(@Body() dto: GoogleOAuthDto) {
+    return this.auth.googleLogin(dto);
+  }
+
   @Post("forgot-password")
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.auth.forgotPassword(dto.email);
@@ -35,7 +45,7 @@ export class AuthController {
 
   @Get("oauth/google")
   google() {
-    return { provider: "google", status: "configure-oauth-client" };
+    return { provider: "google", status: "use-post-oauth-google-with-id-token" };
   }
 
   @Get("oauth/instagram")

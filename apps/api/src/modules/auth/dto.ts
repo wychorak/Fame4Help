@@ -29,6 +29,24 @@ export class RefreshDto {
   refreshToken!: string;
 }
 
+export class LogoutDto {
+  @IsString()
+  refreshToken!: string;
+}
+
+export class GoogleOAuthDto {
+  @IsString()
+  idToken!: string;
+
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
+}
+
 export class ForgotPasswordDto {
   @IsEmail()
   email!: string;
