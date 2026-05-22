@@ -43,6 +43,15 @@ Demo seed accounts:
 - Brand: `brand@fame4help.com` / `Fame4HelpDemo123!`
 - Creator: `creator@fame4help.com` / `Fame4HelpDemo123!`
 
+For quick Expo web previews without Docker/PostgreSQL, run the in-memory preview API in one terminal and Expo in another:
+
+```bash
+npm run dev:preview-api
+npm run dev:mobile -- --web --port 8082
+```
+
+The preview API exposes the same demo accounts and a small working campaign/applicant/message dataset. It is only for local product preview; production auth and marketplace data remain in the NestJS API with PostgreSQL.
+
 API healthcheck:
 
 ```bash

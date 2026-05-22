@@ -12,6 +12,7 @@
     "dev:api": "npm run start:dev -w @fame4help/api",
     "dev:admin": "npm run dev -w @fame4help/admin",
     "dev:mobile": "npm run start -w @fame4help/mobile",
+    "dev:preview-api": "node tools/preview-api.mjs",
     "db:generate": "npm run prisma:generate -w @fame4help/database",
     "db:migrate": "npm run prisma:migrate -w @fame4help/database",
     "db:seed": "npm run prisma:seed -w @fame4help/database",
