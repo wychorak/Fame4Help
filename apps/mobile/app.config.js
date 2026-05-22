@@ -26,9 +26,36 @@ function readFirebaseIosPlist() {
 
 const firebaseFromPlist = readFirebaseIosPlist();
 
+function hasModule(name) {
+  try {
+    require.resolve(name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = ({ config }) => ({
   ...appJson.expo,
   ...config,
+  ios: {
+    ...appJson.expo.ios,
+    ...config.ios,
+    usesAppleSignIn: true,
+    infoPlist: {
+      ...appJson.expo.ios.infoPlist,
+      ...config.ios?.infoPlist,
+      ITSAppUsesNonExemptEncryption: false,
+      NSPhotoLibraryAddUsageDescription: "Fame4Help saves edited campaign and profile images only when you choose to export them."
+    }
+  },
+  plugins: [
+    ...new Set([
+      ...appJson.expo.plugins,
+      ...(config.plugins ?? []),
+      ...(hasModule("expo-apple-authentication") ? ["expo-apple-authentication"] : [])
+    ])
+  ],
   extra: {
     ...appJson.expo.extra,
     ...config.extra,

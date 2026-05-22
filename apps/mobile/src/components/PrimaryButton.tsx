@@ -1,10 +1,10 @@
 import { PropsWithChildren } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-export function PrimaryButton({ children, onPress }: PropsWithChildren<{ onPress?: () => void }>) {
+export function PrimaryButton({ children, disabled, onPress }: PropsWithChildren<{ disabled?: boolean; onPress?: () => void }>) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-      <Text style={styles.text}>{children}</Text>
+    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, disabled && styles.disabled, pressed && !disabled && styles.pressed]}>
+      <Text style={[styles.text, disabled && styles.disabledText]}>{children}</Text>
     </Pressable>
   );
 }
@@ -21,9 +21,15 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.8
   },
+  disabled: {
+    backgroundColor: "#E5E7EB"
+  },
   text: {
     fontSize: 16,
     fontWeight: "700",
     color: "#101214"
+  },
+  disabledText: {
+    color: "#71717A"
   }
 });

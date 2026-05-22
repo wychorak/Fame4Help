@@ -3,8 +3,9 @@ import { BlurView } from "expo-blur";
 import * as Google from "expo-auth-session/providers/google";
 import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
-import { ArrowRight, Chrome, Instagram, Sparkles } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { ArrowRight, Chrome, Instagram, KeyRound, Sparkles } from "lucide-react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AccountType } from "@fame4help/shared";
 import { useEffect, useState } from "react";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -22,6 +23,7 @@ type AuthSession = {
 };
 
 export function AuthScreen() {
+  const navigation = useNavigation<any>();
   const setSession = useSessionStore((state) => state.setSession);
   const [accountType, setAccountType] = useState<AccountType>(AccountType.PublicFigure);
   const [email, setEmail] = useState("creator@fame4help.com");
@@ -81,6 +83,19 @@ export function AuthScreen() {
     }
   };
 
+  const completeAppleLogin = async (identityToken: string, appleEmail?: string, fullName?: string) => {
+    setStatus("Signing in with Apple...");
+    try {
+      const session = await api<AuthSession>("/auth/oauth/apple", {
+        method: "POST",
+        body: JSON.stringify({ identityToken, email: appleEmail, fullName, accountType })
+      });
+      setSession(session);
+    } catch (error) {
+      setStatus(readError(error));
+    }
+  };
+
   const startGoogleLogin = async () => {
     if (!googleEnabled) {
       setStatus("Google login needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID or EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID.");
@@ -89,6 +104,41 @@ export function AuthScreen() {
 
     setStatus(undefined);
     await promptGoogle();
+  };
+
+  const startAppleLogin = async () => {
+    if (Platform.OS !== "ios") {
+      setStatus("Apple Sign-In is available in the iOS build.");
+      return;
+    }
+
+    try {
+      const appleAuth = await importOptionalAppleAuth();
+      if (!appleAuth) {
+        setStatus("Install expo-apple-authentication before the App Store build.");
+        return;
+      }
+
+      const available = await appleAuth.isAvailableAsync();
+      if (!available) {
+        setStatus("Apple Sign-In is not available on this device.");
+        return;
+      }
+
+      const credential = await appleAuth.signInAsync({
+        requestedScopes: [appleAuth.AppleAuthenticationScope.EMAIL, appleAuth.AppleAuthenticationScope.FULL_NAME]
+      });
+
+      if (!credential.identityToken) {
+        setStatus("Apple did not return an identity token.");
+        return;
+      }
+
+      const fullName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(" ");
+      await completeAppleLogin(credential.identityToken, credential.email ?? undefined, fullName || undefined);
+    } catch (error) {
+      setStatus(readError(error));
+    }
   };
 
   const startPreview = () => {
@@ -161,6 +211,10 @@ export function AuthScreen() {
           {status ? <Text style={styles.status}>{status}</Text> : null}
           <PrimaryButton onPress={submit}>Continue</PrimaryButton>
           <View style={styles.oauthRow}>
+            <Pressable onPress={startAppleLogin} style={styles.oauthItem}>
+              <KeyRound size={16} color="#59606A" />
+              <Text style={[styles.oauthText, styles.oauthIconText]}>Apple</Text>
+            </Pressable>
             <Pressable onPress={startGoogleLogin} disabled={!googleRequest && googleEnabled} style={styles.oauthItem}>
               <Chrome size={16} color="#59606A" />
               <Text style={[styles.oauthText, styles.oauthIconText]}>Google</Text>
@@ -173,10 +227,32 @@ export function AuthScreen() {
           <Pressable onPress={startPreview} style={styles.previewButton}>
             <Text style={styles.previewText}>Open local preview</Text>
           </Pressable>
+          <Pressable onPress={() => navigation.navigate("Legal")} style={styles.legalButton}>
+            <Text style={styles.legalText}>Terms, Privacy & Community Guidelines</Text>
+          </Pressable>
         </View>
       </LinearGradient>
     </Screen>
   );
+}
+
+type OptionalAppleAuth = {
+  AppleAuthenticationScope: { EMAIL: unknown; FULL_NAME: unknown };
+  isAvailableAsync: () => Promise<boolean>;
+  signInAsync: (options: { requestedScopes: unknown[] }) => Promise<{
+    identityToken: string | null;
+    email: string | null;
+    fullName?: { givenName?: string | null; familyName?: string | null } | null;
+  }>;
+};
+
+async function importOptionalAppleAuth(): Promise<OptionalAppleAuth | undefined> {
+  try {
+    const dynamicImport = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<OptionalAppleAuth>;
+    return await dynamicImport("expo-apple-authentication");
+  } catch {
+    return undefined;
+  }
 }
 
 function readError(error: unknown) {
@@ -339,5 +415,14 @@ const styles = StyleSheet.create({
   previewText: {
     color: "#8ACE00",
     fontWeight: "800"
+  },
+  legalButton: {
+    marginTop: 12,
+    alignItems: "center"
+  },
+  legalText: {
+    color: "#71717A",
+    fontSize: 12,
+    fontWeight: "700"
   }
 });

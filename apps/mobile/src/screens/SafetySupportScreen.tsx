@@ -1,6 +1,6 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, LifeBuoy, ShieldAlert, Trash2 } from "lucide-react-native";
+import { ArrowLeft, Download, LifeBuoy, ShieldAlert, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -23,6 +23,7 @@ export function SafetySupportScreen() {
   const [targetId, setTargetId] = useState(route.params?.targetId ?? "");
   const [reason, setReason] = useState("Safety concern");
   const [details, setDetails] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [status, setStatus] = useState<string | undefined>();
 
   const supportMutation = useMutation({
@@ -50,6 +51,12 @@ export function SafetySupportScreen() {
     onSuccess: () => {
       logout();
     },
+    onError: (error) => setStatus(readError(error))
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: () => api<{ exportedAt: string }>("/auth/me/export"),
+    onSuccess: (data) => setStatus(`Data export prepared at ${new Date(data.exportedAt).toLocaleString()}.`),
     onError: (error) => setStatus(readError(error))
   });
 
@@ -100,13 +107,23 @@ export function SafetySupportScreen() {
         <PrimaryButton onPress={() => reportMutation.mutate()}>{reportMutation.isPending ? "Submitting..." : "Submit report"}</PrimaryButton>
       </View>
 
+      <View style={styles.section}>
+        <View style={styles.sectionTitleRow}>
+          <Download color="#8ACE00" />
+          <Text style={styles.sectionTitle}>Export data</Text>
+        </View>
+        <Text style={styles.warning}>Prepare a GDPR-style account export with your profile, campaigns, applications, reports and conversations.</Text>
+        <PrimaryButton onPress={() => exportMutation.mutate()}>{exportMutation.isPending ? "Preparing..." : "Prepare my data export"}</PrimaryButton>
+      </View>
+
       <View style={[styles.section, styles.dangerSection]}>
         <View style={styles.sectionTitleRow}>
           <Trash2 color="#E11D48" />
           <Text style={styles.sectionTitle}>Delete account</Text>
         </View>
-        <Text style={styles.warning}>This signs you out and marks your account for deletion.</Text>
-        <PrimaryButton onPress={() => deleteMutation.mutate()}>{deleteMutation.isPending ? "Deleting..." : "Delete my account"}</PrimaryButton>
+        <Text style={styles.warning}>Type DELETE to confirm. This signs you out, revokes sessions and marks your account for deletion.</Text>
+        <TextInput placeholder="DELETE" value={deleteConfirm} onChangeText={setDeleteConfirm} autoCapitalize="characters" style={styles.input} />
+        <PrimaryButton disabled={deleteConfirm !== "DELETE"} onPress={() => deleteMutation.mutate()}>{deleteMutation.isPending ? "Deleting..." : "Delete my account"}</PrimaryButton>
       </View>
     </Screen>
   );

@@ -1,4 +1,4 @@
-import { Settings, ShieldCheck } from "lucide-react-native";
+import { FileText, Settings, ShieldCheck } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -88,6 +88,14 @@ export function ProfileScreen() {
           <Text style={styles.safetyTitle}>Safety center</Text>
         </View>
         <Text style={styles.safetyText}>Report users, manage blocking, download data or delete account.</Text>
+      </Pressable>
+
+      <Pressable style={styles.safety} onPress={() => navigation.navigate("Legal")}>
+        <View style={styles.safetyTitleRow}>
+          <FileText color="#8ACE00" />
+          <Text style={styles.safetyTitle}>Legal & privacy</Text>
+        </View>
+        <Text style={styles.safetyText}>Terms, Privacy Policy, Community Guidelines, moderation rules and GDPR rights.</Text>
       </Pressable>
 
       <Pressable style={styles.donation} onPress={() => navigation.navigate("SafetySupport")}>

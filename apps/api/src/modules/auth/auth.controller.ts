@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Post, UseGuards } from "@nestjs/common";
 import { AuthUser, CurrentUser } from "./current-user.decorator";
-import { ForgotPasswordDto, GoogleOAuthDto, LoginDto, LogoutDto, RefreshDto, RegisterDto, ResetPasswordDto, VerifyEmailDto } from "./dto";
+import { AppleOAuthDto, ForgotPasswordDto, GoogleOAuthDto, LoginDto, LogoutDto, RefreshDto, RegisterDto, ResetPasswordDto, VerifyEmailDto } from "./dto";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 
@@ -33,6 +33,11 @@ export class AuthController {
     return this.auth.googleLogin(dto);
   }
 
+  @Post("oauth/apple")
+  appleLogin(@Body() dto: AppleOAuthDto) {
+    return this.auth.appleLogin(dto);
+  }
+
   @Post("forgot-password")
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.auth.forgotPassword(dto.email);
@@ -54,6 +59,12 @@ export class AuthController {
     return this.auth.deleteMe(user.sub);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get("me/export")
+  exportMe(@CurrentUser() user: AuthUser) {
+    return this.auth.exportMe(user.sub);
+  }
+
   @Get("oauth/google")
   google() {
     return { provider: "google", status: "use-post-oauth-google-with-id-token" };
@@ -62,6 +73,11 @@ export class AuthController {
   @Get("oauth/instagram")
   instagram() {
     return { provider: "instagram", status: "configure-oauth-client" };
+  }
+
+  @Get("oauth/apple")
+  apple() {
+    return { provider: "apple", status: "use-post-oauth-apple-with-identity-token" };
   }
 
   @UseGuards(JwtAuthGuard)

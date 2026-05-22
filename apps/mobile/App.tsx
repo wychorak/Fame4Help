@@ -18,6 +18,7 @@ import { ApplyCampaignScreen } from "./src/screens/ApplyCampaignScreen";
 import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
 import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { SafetySupportScreen } from "./src/screens/SafetySupportScreen";
+import { LegalScreen } from "./src/screens/LegalScreen";
 import { useSessionStore } from "./src/store/session";
 import { Screen } from "./src/components/Screen";
 
@@ -73,6 +74,7 @@ function AppStack() {
       <Stack.Screen name="Applicants" component={ApplicantsScreen} />
       <Stack.Screen name="Conversation" component={ConversationScreen} />
       <Stack.Screen name="SafetySupport" component={SafetySupportScreen} />
+      <Stack.Screen name="Legal" component={LegalScreen} />
     </Stack.Navigator>
   );
 }
@@ -127,6 +129,7 @@ export default function App() {
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             {accessToken ? <Stack.Screen name="App" component={AppStack} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
+            <Stack.Screen name="Legal" component={LegalScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </QueryClientProvider>

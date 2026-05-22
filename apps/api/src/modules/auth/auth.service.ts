@@ -5,8 +5,11 @@ import { AccountType, UserStatus } from "@prisma/client";
 import * as argon2 from "argon2";
 import { createHash, randomBytes } from "crypto";
 import { OAuth2Client } from "google-auth-library";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { PrismaService } from "../prisma/prisma.service";
-import { GoogleOAuthDto, LoginDto, RegisterDto, ResetPasswordDto } from "./dto";
+import { AppleOAuthDto, GoogleOAuthDto, LoginDto, RegisterDto, ResetPasswordDto } from "./dto";
+
+const appleJwks = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
 
 @Injectable()
 export class AuthService {
@@ -140,62 +143,81 @@ export class AuthService {
     const googleSub = payload.sub;
     const emailVerifiedAt = payload.email_verified ? new Date() : null;
 
-    const user = await this.prisma.$transaction(async (tx) => {
-      const linkedAccount = await tx.oAuthAccount.findUnique({
-        where: {
-          provider_providerUserId: {
-            provider: "google",
-            providerUserId: googleSub
-          }
-        },
-        include: { user: true }
-      });
-
-      if (linkedAccount) {
-        return linkedAccount.user;
-      }
-
-      const existingUser = await tx.user.findUnique({ where: { email } });
-      if (existingUser) {
-        if (existingUser.status === UserStatus.DELETED || existingUser.status === UserStatus.SUSPENDED) {
-          throw new UnauthorizedException("Account is not available.");
-        }
-
-        await tx.oAuthAccount.create({
-          data: {
-            userId: existingUser.id,
-            provider: "google",
-            providerUserId: googleSub,
-            email
-          }
-        });
-        return existingUser;
-      }
-
-      const accountType = dto.accountType ?? AccountType.PUBLIC_FIGURE;
-      return tx.user.create({
-        data: {
-          email,
-          accountType,
-          status: payload.email_verified ? UserStatus.ACTIVE : UserStatus.PENDING_EMAIL,
-          emailVerifiedAt,
-          settings: { create: {} },
-          oauthAccounts: {
-            create: {
-              provider: "google",
-              providerUserId: googleSub,
-              email
-            }
-          },
-          profile: {
-            create: {
-              username: await this.createUsername(email),
-              profileTheme: accountType === AccountType.PUBLIC_FIGURE ? "instagram" : "tech"
-            }
-          }
-        }
-      });
+    const user = await this.findOrCreateOAuthUser({
+      provider: "google",
+      providerUserId: googleSub,
+      email,
+      emailVerifiedAt,
+      accountType: dto.accountType,
+      profileTheme: "instagram"
     });
+
+    if (user.status === UserStatus.DELETED || user.status === UserStatus.SUSPENDED) {
+      throw new UnauthorizedException("Account is not available.");
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        lastLoginAt: new Date(),
+        ...(emailVerifiedAt && !user.emailVerifiedAt ? { emailVerifiedAt, status: UserStatus.ACTIVE } : {})
+      }
+    });
+
+    return this.issueTokens(user.id, user.email, user.accountType, dto.deviceId);
+  }
+
+  async appleLogin(dto: AppleOAuthDto) {
+    if (dto.accountType === AccountType.ADMIN) {
+      throw new BadRequestException("Admin accounts cannot be self-registered.");
+    }
+
+    const audiences = this.getAppleAudiences();
+    if (audiences.length === 0) {
+      throw new BadRequestException("Apple Sign in audiences are not configured.");
+    }
+
+    let payload;
+    try {
+      const verified = await jwtVerify(dto.identityToken, appleJwks, {
+        issuer: "https://appleid.apple.com",
+        audience: audiences
+      });
+      payload = verified.payload;
+    } catch {
+      throw new UnauthorizedException("Invalid Apple token.");
+    }
+
+    const appleSub = typeof payload.sub === "string" ? payload.sub : undefined;
+    const tokenEmail = typeof payload.email === "string" ? payload.email.toLowerCase() : undefined;
+    const email = tokenEmail ?? dto.email?.toLowerCase();
+    if (!appleSub) {
+      throw new UnauthorizedException("Invalid Apple token.");
+    }
+
+    const linkedAccount = await this.prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: "apple",
+          providerUserId: appleSub
+        }
+      },
+      include: { user: true }
+    });
+
+    if (!linkedAccount && !email) {
+      throw new BadRequestException("Apple did not return an email. Try again or contact support.");
+    }
+
+    const emailVerifiedAt = payload.email_verified === true || payload.email_verified === "true" ? new Date() : null;
+    const user = linkedAccount?.user ?? (await this.findOrCreateOAuthUser({
+      provider: "apple",
+      providerUserId: appleSub,
+      email: email!,
+      emailVerifiedAt,
+      accountType: dto.accountType,
+      profileTheme: "tech"
+    }));
 
     if (user.status === UserStatus.DELETED || user.status === UserStatus.SUSPENDED) {
       throw new UnauthorizedException("Account is not available.");
@@ -308,6 +330,61 @@ export class AuthService {
     return { ok: true };
   }
 
+  async exportMe(userId: string) {
+    const [user, ownedCampaigns, applications, savedCampaigns, reports, supportTickets, conversations] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          accountType: true,
+          status: true,
+          emailVerifiedAt: true,
+          lastLoginAt: true,
+          deletedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          profile: { include: { socialLinks: true, achievements: true } },
+          oauthAccounts: { select: { provider: true, email: true, createdAt: true } },
+          settings: true
+        }
+      }),
+      this.prisma.campaign.findMany({ where: { ownerId: userId }, include: { applications: true, savedBy: true } }),
+      this.prisma.application.findMany({ where: { applicantId: userId }, include: { campaign: true } }),
+      this.prisma.savedCampaign.findMany({ where: { userId }, include: { campaign: true } }),
+      this.prisma.report.findMany({ where: { reporterId: userId } }),
+      this.prisma.supportTicket.findMany({ where: { userId } }),
+      this.prisma.conversationParticipant.findMany({
+        where: { userId },
+        include: {
+          conversation: {
+            include: {
+              messages: {
+                orderBy: { createdAt: "asc" },
+                select: { id: true, senderId: true, body: true, imageUrl: true, createdAt: true, deletedAt: true }
+              }
+            }
+          }
+        }
+      })
+    ]);
+
+    if (!user || user.status === UserStatus.DELETED) {
+      throw new UnauthorizedException("Account is not available.");
+    }
+
+    return {
+      exportedAt: new Date().toISOString(),
+      user,
+      ownedCampaigns,
+      applications,
+      savedCampaigns,
+      reports,
+      supportTickets,
+      conversations
+    };
+  }
+
   private async issueTokens(userId: string, email: string, accountType: AccountType, deviceId?: string) {
     const payload = { sub: userId, email, accountType };
     const accessToken = await this.jwt.signAsync(payload, {
@@ -404,6 +481,82 @@ export class AuthService {
     ]
       .map((clientId) => clientId.trim())
       .filter(Boolean);
+  }
+
+  private getAppleAudiences() {
+    return [
+      ...(this.config.get<string>("APPLE_AUTH_AUDIENCES") ?? "").split(","),
+      this.config.get<string>("APPLE_BUNDLE_ID") ?? "",
+      this.config.get<string>("APPLE_SERVICE_ID") ?? ""
+    ]
+      .map((audience) => audience.trim())
+      .filter(Boolean);
+  }
+
+  private async findOrCreateOAuthUser(input: {
+    provider: string;
+    providerUserId: string;
+    email: string;
+    emailVerifiedAt: Date | null;
+    accountType?: AccountType | undefined;
+    profileTheme: string;
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      const linkedAccount = await tx.oAuthAccount.findUnique({
+        where: {
+          provider_providerUserId: {
+            provider: input.provider,
+            providerUserId: input.providerUserId
+          }
+        },
+        include: { user: true }
+      });
+
+      if (linkedAccount) {
+        return linkedAccount.user;
+      }
+
+      const existingUser = await tx.user.findUnique({ where: { email: input.email } });
+      if (existingUser) {
+        if (existingUser.status === UserStatus.DELETED || existingUser.status === UserStatus.SUSPENDED) {
+          throw new UnauthorizedException("Account is not available.");
+        }
+
+        await tx.oAuthAccount.create({
+          data: {
+            userId: existingUser.id,
+            provider: input.provider,
+            providerUserId: input.providerUserId,
+            email: input.email
+          }
+        });
+        return existingUser;
+      }
+
+      const accountType = input.accountType ?? AccountType.PUBLIC_FIGURE;
+      return tx.user.create({
+        data: {
+          email: input.email,
+          accountType,
+          status: input.emailVerifiedAt ? UserStatus.ACTIVE : UserStatus.PENDING_EMAIL,
+          emailVerifiedAt: input.emailVerifiedAt,
+          settings: { create: {} },
+          oauthAccounts: {
+            create: {
+              provider: input.provider,
+              providerUserId: input.providerUserId,
+              email: input.email
+            }
+          },
+          profile: {
+            create: {
+              username: await this.createUsername(input.email),
+              profileTheme: accountType === AccountType.PUBLIC_FIGURE ? input.profileTheme : "tech"
+            }
+          }
+        }
+      });
+    });
   }
 
   private async createUsername(email: string) {

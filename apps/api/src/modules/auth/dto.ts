@@ -47,6 +47,27 @@ export class GoogleOAuthDto {
   deviceId?: string;
 }
 
+export class AppleOAuthDto {
+  @IsString()
+  identityToken!: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  fullName?: string;
+
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
+}
+
 export class ForgotPasswordDto {
   @IsEmail()
   email!: string;
