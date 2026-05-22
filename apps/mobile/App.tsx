@@ -4,8 +4,9 @@ import { StatusBar } from "expo-status-bar";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useColorScheme } from "react-native";
+import { Platform, Text, useColorScheme } from "react-native";
 import { Bell, Home, MessageCircle, PlusCircle, Search, UserRound } from "lucide-react-native";
+import { Component, type ReactNode, useEffect } from "react";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { DiscoverScreen } from "./src/screens/DiscoverScreen";
@@ -18,13 +19,32 @@ import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
 import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { SafetySupportScreen } from "./src/screens/SafetySupportScreen";
 import { useSessionStore } from "./src/store/session";
-import { registerForPushNotificationsAsync } from "./src/services/notifications";
-import { logFirebaseAppEvent, syncFirebaseInstallation } from "./src/services/firebase";
-import { useEffect } from "react";
+import { Screen } from "./src/components/Screen";
 
 const queryClient = new QueryClient();
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
+
+class AppErrorBoundary extends Component<{ children: ReactNode }, { message: string | undefined }> {
+  state: { message: string | undefined } = { message: undefined };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { message: error instanceof Error ? error.message : "Unexpected app error" };
+  }
+
+  render() {
+    if (this.state.message) {
+      return (
+        <Screen>
+          <Text style={{ marginTop: 80, fontSize: 28, fontWeight: "800", color: "#101214" }}>Fame4Help preview error</Text>
+          <Text style={{ marginTop: 16, color: "#59606A", lineHeight: 22 }}>{this.state.message}</Text>
+        </Screen>
+      );
+    }
+
+    return this.props.children;
+  }
+}
 
 function AppTabs() {
   return (
@@ -67,6 +87,14 @@ export default function App() {
     let cancelled = false;
 
     async function syncMobileInfra() {
+      if (Platform.OS === "web") {
+        return;
+      }
+
+      const [{ registerForPushNotificationsAsync }, { logFirebaseAppEvent, syncFirebaseInstallation }] = await Promise.all([
+        import("./src/services/notifications"),
+        import("./src/services/firebase")
+      ]);
       const pushToken = await registerForPushNotificationsAsync();
       if (cancelled) {
         return;
@@ -93,13 +121,15 @@ export default function App() {
   }, [accessToken, accountType, userId]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <NavigationContainer theme={scheme === "dark" ? DarkTheme : DefaultTheme}>
-        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {accessToken ? <Stack.Screen name="App" component={AppStack} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
-        </Stack.Navigator>
-      </NavigationContainer>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <NavigationContainer theme={scheme === "dark" ? DarkTheme : DefaultTheme}>
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            {accessToken ? <Stack.Screen name="App" component={AppStack} /> : <Stack.Screen name="Auth" component={AuthScreen} />}
+          </Stack.Navigator>
+        </NavigationContainer>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }

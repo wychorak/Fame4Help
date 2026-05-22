@@ -31,8 +31,9 @@ export function AuthScreen() {
   const googleWebClientId = Constants.expoConfig?.extra?.googleWebClientId as string | undefined;
   const googleIosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | undefined;
   const googleEnabled = Boolean(googleWebClientId || googleIosClientId);
+  const safeGoogleWebClientId = googleWebClientId || "preview-disabled.apps.googleusercontent.com";
   const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
-    ...(googleWebClientId ? { webClientId: googleWebClientId } : {}),
+    webClientId: safeGoogleWebClientId,
     ...(googleIosClientId ? { iosClientId: googleIosClientId } : {}),
     selectAccount: true
   });
