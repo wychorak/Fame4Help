@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+.git
+.expo
+.next
+dist
+build
+coverage
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+apps/mobile/GoogleService-Info.plist
+google-services.json
+tmp

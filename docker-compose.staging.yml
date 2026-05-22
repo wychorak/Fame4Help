@@ -1,0 +1,54 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      APP_ENV: staging
+      API_PORT: 3000
+      DATABASE_URL: postgresql://fame4help:fame4help@postgres:5432/fame4help?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: staging-access-secret-change-before-real-deploy-123
+      JWT_REFRESH_SECRET: staging-refresh-secret-change-before-real-deploy-123
+      PASSWORD_PEPPER: staging-password-pepper-change-before-real-deploy
+      CORS_ORIGINS: http://localhost:3001,http://localhost:8082
+      PUBLIC_WEB_URL: http://localhost:3001
+      PUBLIC_API_URL: http://localhost:3000
+      SUPPORT_EMAIL: fame4helpsupport@gmail.com
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - redis
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:3000/v1
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fame4help
+      POSTGRES_USER: fame4help
+      POSTGRES_PASSWORD: fame4help
+    volumes:
+      - staging_postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - staging_redis_data:/data
+
+volumes:
+  staging_postgres_data:
+  staging_redis_data:

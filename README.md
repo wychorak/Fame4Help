@@ -75,3 +75,15 @@ Before production, enable App Check enforcement for Firestore in Firebase Consol
 ## App Store Readiness
 
 Fame4Help includes the required UGC safety surfaces in the product architecture: report, block, content moderation, support contact, account deletion, legal pages, and admin review queues.
+
+Before TestFlight or App Review, run:
+
+```bash
+npm run launch:check
+npm run lint
+npm run typecheck
+npm run test
+npm audit --audit-level=high
+```
+
+See `docs/app-store-launch-checklist.md` and `docs/deployment.md` for the staging, Firebase/APNS, EAS and App Store handoff checklist.

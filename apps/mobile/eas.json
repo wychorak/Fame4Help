@@ -5,20 +5,49 @@
   },
   "build": {
     "development": {
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_ENABLE_PREVIEW_MODE": "true"
+      },
       "ios": {
         "resourceClass": "m-medium"
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_ENABLE_PREVIEW_MODE": "false"
+      },
       "ios": {
         "simulator": true
       }
     },
+    "staging": {
+      "environment": "preview",
+      "distribution": "internal",
+      "channel": "staging",
+      "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_ENABLE_PREVIEW_MODE": "false"
+      },
+      "ios": {
+        "resourceClass": "m-medium"
+      }
+    },
     "production": {
+      "environment": "production",
       "autoIncrement": true,
+      "channel": "production",
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_ENABLE_PREVIEW_MODE": "false"
+      },
       "ios": {
         "resourceClass": "m-medium"
       }

@@ -11,6 +11,8 @@
   - `APPLE_SERVICE_ID` if web/service login is used.
 - Configure Google and Instagram OAuth, or hide unfinished providers from production.
 - Configure Firebase APNS/FCM, Crashlytics, Analytics, Remote Config and App Check enforcement.
+- Upload APNs Auth Key in Firebase Cloud Messaging for `com.fame4help.com`.
+- Add DeviceCheck/App Attest key in Firebase App Check and verify TestFlight builds before enforcement.
 - Deploy Firestore rules and verify App Check enforcement in Firebase Console.
 - Configure S3/R2 credentials, bucket policy, CDN URL and upload lifecycle rules.
 - Configure SMTP/support email delivery and confirm support routing to `fame4helpsupport@gmail.com`.
@@ -48,4 +50,5 @@
 - Enable API rate limiting and production CORS allowlist.
 - Configure error reporting, uptime monitoring and audit log retention.
 - Run `npm run lint`, `npm run typecheck`, `npm run test`, `npm audit --audit-level=high`.
+- Run `npm run launch:check` against the intended production `.env`.
 - Run an EAS production build and install it on a physical iPhone before submission.

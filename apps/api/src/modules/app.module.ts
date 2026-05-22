@@ -13,10 +13,11 @@ import { ProfilesModule } from "./profiles/profiles.module";
 import { ReportsModule } from "./reports/reports.module";
 import { SupportModule } from "./support/support.module";
 import { UploadsModule } from "./uploads/uploads.module";
+import { validateEnv } from "../config/env.validation";
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     FirebaseModule,

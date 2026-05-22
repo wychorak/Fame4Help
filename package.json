@@ -16,6 +16,8 @@
     "db:generate": "npm run prisma:generate -w @fame4help/database",
     "db:migrate": "npm run prisma:migrate -w @fame4help/database",
     "db:seed": "npm run prisma:seed -w @fame4help/database",
+    "firebase:rules": "firebase deploy --only firestore:rules",
+    "launch:check": "node tools/launch-check.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
