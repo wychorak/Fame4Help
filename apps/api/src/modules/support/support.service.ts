@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { ContentModerationService } from "../moderation/content-moderation.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateSupportTicketDto } from "./dto";
 
@@ -7,10 +8,12 @@ import { CreateSupportTicketDto } from "./dto";
 export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly moderation: ContentModerationService
   ) {}
 
   async create(userId: string | undefined, dto: CreateSupportTicketDto) {
+    this.moderation.scanOrThrow("support", [dto.subject, dto.message]);
     const ticket = await this.prisma.supportTicket.create({
       data: {
         userId: userId ?? null,

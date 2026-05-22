@@ -27,6 +27,7 @@
     "extra": {
       "firebaseAppleAppId": "1:220425841262:ios:cf2522c2d2f77c1b81547f",
       "apiUrl": "http://localhost:3000/v1",
+      "enablePreviewMode": false,
       "googleWebClientId": "",
       "googleIosClientId": "",
       "eas": {

@@ -32,6 +32,7 @@ export function AuthScreen() {
   const [status, setStatus] = useState<string | undefined>();
   const googleWebClientId = Constants.expoConfig?.extra?.googleWebClientId as string | undefined;
   const googleIosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | undefined;
+  const previewEnabled = Boolean(Constants.expoConfig?.extra?.enablePreviewMode) && __DEV__;
   const googleEnabled = Boolean(googleWebClientId || googleIosClientId);
   const safeGoogleWebClientId = googleWebClientId || "preview-disabled.apps.googleusercontent.com";
   const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
@@ -224,9 +225,11 @@ export function AuthScreen() {
               <Text style={[styles.oauthText, styles.oauthIconText]}>Instagram</Text>
             </View>
           </View>
-          <Pressable onPress={startPreview} style={styles.previewButton}>
-            <Text style={styles.previewText}>Open local preview</Text>
-          </Pressable>
+          {previewEnabled ? (
+            <Pressable onPress={startPreview} style={styles.previewButton}>
+              <Text style={styles.previewText}>Open local preview</Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => navigation.navigate("Legal")} style={styles.legalButton}>
             <Text style={styles.legalText}>Terms, Privacy & Community Guidelines</Text>
           </Pressable>

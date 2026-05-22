@@ -37,7 +37,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { message: str
     if (this.state.message) {
       return (
         <Screen>
-          <Text style={{ marginTop: 80, fontSize: 28, fontWeight: "800", color: "#101214" }}>Fame4Help preview error</Text>
+          <Text style={{ marginTop: 80, fontSize: 28, fontWeight: "800", color: "#101214" }}>Fame4Help error</Text>
           <Text style={{ marginTop: 16, color: "#59606A", lineHeight: 22 }}>{this.state.message}</Text>
         </Screen>
       );

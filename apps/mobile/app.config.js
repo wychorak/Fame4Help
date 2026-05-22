@@ -60,6 +60,7 @@ module.exports = ({ config }) => ({
     ...appJson.expo.extra,
     ...config.extra,
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? appJson.expo.extra.apiUrl,
+    enablePreviewMode: process.env.EXPO_PUBLIC_ENABLE_PREVIEW_MODE === "true",
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? appJson.expo.extra.googleWebClientId,
     googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? appJson.expo.extra.googleIosClientId,
     firebase: {
@@ -68,6 +69,13 @@ module.exports = ({ config }) => ({
       projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? firebaseFromPlist.projectId,
       messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? firebaseFromPlist.messagingSenderId,
       storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ?? firebaseFromPlist.storageBucket
+    },
+    legal: {
+      privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? "https://fame4help.com/privacy",
+      termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? "https://fame4help.com/terms"
+    },
+    eas: {
+      projectId: process.env.EAS_PROJECT_ID ?? appJson.expo.extra.eas.projectId
     }
   }
 });

@@ -1,11 +1,15 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { AccountType, ApplicationStatus, Campaign, CampaignStatus, MainPlatform, Prisma, Profile } from "@prisma/client";
+import { ContentModerationService } from "../moderation/content-moderation.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ApplicationQueryDto, ApplyCampaignDto, CampaignQueryDto, CreateCampaignDto, UpdateApplicationStatusDto } from "./dto";
 
 @Injectable()
 export class CampaignsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly moderation: ContentModerationService
+  ) {}
 
   async list(query: CampaignQueryDto) {
     return this.prisma.campaign.findMany({
@@ -34,6 +38,7 @@ export class CampaignsService {
   async create(ownerId: string, dto: CreateCampaignDto) {
     if (dto.categories.length > 3) throw new BadRequestException("Select up to 3 categories.");
     if (!dto.isBarter && !dto.isPaid) throw new BadRequestException("Choose barter or paid collaboration.");
+    this.moderation.scanOrThrow("campaign", [dto.title, dto.description, ...(dto.requirements ?? [])]);
 
     const owner = await this.prisma.user.findUnique({ where: { id: ownerId } });
     if (!owner || owner.accountType === AccountType.PUBLIC_FIGURE) {
@@ -85,6 +90,7 @@ export class CampaignsService {
   }
 
   async apply(campaignId: string, applicantId: string, dto: ApplyCampaignDto) {
+    this.moderation.scanOrThrow("application", [dto.pitch, ...(dto.deliverables ?? [])]);
     const [campaign, applicant] = await Promise.all([
       this.prisma.campaign.findUnique({ where: { id: campaignId } }),
       this.prisma.user.findUnique({ where: { id: applicantId }, include: { profile: true } })
@@ -177,6 +183,7 @@ export class CampaignsService {
   }
 
   async updateApplicationStatus(ownerId: string, applicationId: string, dto: UpdateApplicationStatusDto) {
+    this.moderation.scanOrThrow("application_status", [dto.ownerNotes]);
     const application = await this.prisma.application.findUnique({
       where: { id: applicationId },
       include: { campaign: true }

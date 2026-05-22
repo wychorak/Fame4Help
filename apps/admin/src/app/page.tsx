@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, BadgeCheck, BarChart3, Flag, Shield, UsersRound } from "lucide-react";
+import { AlertTriangle, BadgeCheck, BarChart3, Flag, Shield, Trash2, UsersRound, XCircle } from "lucide-react";
 
 type Report = {
   id: string;
@@ -14,6 +14,8 @@ type Report = {
   reporter?: {
     email: string;
   } | null;
+  campaign?: { title: string; status: string } | null;
+  message?: { body?: string | null; deletedAt?: string | null } | null;
 };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/v1";
@@ -50,6 +52,26 @@ export default function AdminHome() {
       setStatus(error instanceof Error ? error.message : "Could not load reports.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const reviewReport = async (reportId: string, status: "ACTIONED" | "DISMISSED" | "IN_REVIEW", action: "REMOVE_CONTENT" | "NONE") => {
+    setStatus("Saving moderation decision...");
+    try {
+      const response = await fetch(`${apiUrl}/admin/reports/${reportId}/review`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ status, action, adminNotes: `Reviewed from dashboard: ${status}` })
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      await loadReports();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not review report.");
     }
   };
 
@@ -110,12 +132,26 @@ export default function AdminHome() {
               <div className="px-4 py-6 text-sm text-[#667085]">No reports loaded yet.</div>
             ) : (
               reports.map((item) => (
-                <div key={item.id} className="grid grid-cols-5 items-center border-b border-[#E7EAF0] px-4 py-4 last:border-b-0">
+                <div key={item.id} className="grid grid-cols-[0.8fr_1.4fr_1fr_1.1fr_1.3fr] items-center gap-3 border-b border-[#E7EAF0] px-4 py-4 last:border-b-0">
                   <span className="font-semibold">{item.targetType}</span>
-                  <span className="truncate text-sm text-[#667085]">{item.targetId}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{item.campaign?.title ?? item.message?.body ?? item.targetId}</span>
+                    <span className="block truncate text-xs text-[#667085]">{item.reporter?.email ?? "unknown reporter"}</span>
+                  </span>
                   <span className="text-sm text-[#667085]">{item.reason}</span>
                   <span className="text-sm">{new Date(item.createdAt).toLocaleDateString()}</span>
-                  <span className="justify-self-end rounded-full bg-[#F4F6F8] px-3 py-1 text-sm font-semibold">{item.status}</span>
+                  <span className="flex justify-end gap-2">
+                    <button onClick={() => reviewReport(item.id, "IN_REVIEW", "NONE")} className="rounded-full bg-[#F4F6F8] p-2" title="Mark in review">
+                      <Shield className="h-4 w-4" />
+                    </button>
+                    <button onClick={() => reviewReport(item.id, "ACTIONED", "REMOVE_CONTENT")} className="rounded-full bg-rose-50 p-2 text-rose-600" title="Remove content">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <button onClick={() => reviewReport(item.id, "DISMISSED", "NONE")} className="rounded-full bg-[#F4F6F8] p-2" title="Dismiss">
+                      <XCircle className="h-4 w-4" />
+                    </button>
+                    <span className="rounded-full bg-[#F4F6F8] px-3 py-2 text-xs font-semibold">{item.status}</span>
+                  </span>
                 </div>
               ))
             )}

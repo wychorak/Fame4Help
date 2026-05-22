@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
+import { ContentModerationService } from "../moderation/content-moderation.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateConversationDto, SendMessageDto } from "./dto";
 
 @Injectable()
 export class MessagingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly moderation: ContentModerationService
+  ) {}
 
   list(userId: string) {
     return this.prisma.conversation.findMany({
@@ -52,6 +56,7 @@ export class MessagingService {
 
   async send(conversationId: string, senderId: string, dto: SendMessageDto) {
     if (!dto.body && !dto.imageUrl) throw new BadRequestException("Message requires text or image.");
+    this.moderation.scanOrThrow("message", [dto.body]);
     const participant = await this.prisma.conversationParticipant.findUnique({
       where: { conversationId_userId: { conversationId, userId: senderId } }
     });

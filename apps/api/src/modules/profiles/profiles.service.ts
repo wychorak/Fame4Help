@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { ContentModerationService } from "../moderation/content-moderation.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AddAchievementDto, AddSocialLinkDto, UpdateProfileDto } from "./dto";
 
@@ -18,7 +19,10 @@ function rankKeyForFollowers(followers: number) {
 
 @Injectable()
 export class ProfilesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly moderation: ContentModerationService
+  ) {}
 
   getByUsername(username: string) {
     return this.prisma.profile.findUnique({
@@ -40,6 +44,7 @@ export class ProfilesService {
     if (dto.categories && dto.categories.length > 3) {
       throw new BadRequestException("Select up to 3 categories.");
     }
+    this.moderation.scanOrThrow("profile", [dto.firstName, dto.lastName, dto.username, dto.bio]);
     return this.prisma.profile.update({
       where: { userId },
       data: {
@@ -61,6 +66,7 @@ export class ProfilesService {
   }
 
   async addAchievement(userId: string, dto: AddAchievementDto) {
+    this.moderation.scanOrThrow("achievement", [dto.title, dto.description]);
     const profile = await this.getMine(userId);
     return this.prisma.achievement.create({
       data: {
