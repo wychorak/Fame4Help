@@ -17,7 +17,12 @@ async function main() {
 
   const brand = await prisma.user.upsert({
     where: { email: "brand@fame4help.com" },
-    update: {},
+    update: {
+      passwordHash,
+      accountType: AccountType.NEED_CREATOR,
+      status: UserStatus.ACTIVE,
+      emailVerifiedAt: new Date()
+    },
     create: {
       email: "brand@fame4help.com",
       passwordHash,
@@ -39,7 +44,12 @@ async function main() {
 
   const creator = await prisma.user.upsert({
     where: { email: "creator@fame4help.com" },
-    update: {},
+    update: {
+      passwordHash,
+      accountType: AccountType.PUBLIC_FIGURE,
+      status: UserStatus.ACTIVE,
+      emailVerifiedAt: new Date()
+    },
     create: {
       email: "creator@fame4help.com",
       passwordHash,
