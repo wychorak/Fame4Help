@@ -21,8 +21,10 @@ curl http://localhost:3000/v1/health
 
 ## Staging
 
-- API: deploy `apps/api/Dockerfile` to a managed container host.
-- Admin: deploy `apps/admin/Dockerfile` or a native Next.js host with `NEXT_PUBLIC_API_URL`.
+- Recommended first launch host: Railway for API, admin, PostgreSQL and Redis.
+- Detailed step-by-step handoff lives in `docs/real-deploy-runbook.md`.
+- API: deploy `apps/api/Dockerfile` with config path `/apps/api/railway.json`.
+- Admin: deploy `apps/admin/Dockerfile` with config path `/apps/admin/railway.json` and `NEXT_PUBLIC_API_URL`.
 - Database: managed PostgreSQL with daily backups and restore testing.
 - Redis: managed Redis for rate limits, queues and WebSocket scaling.
 - Storage: S3/R2 bucket with private uploads, CDN delivery and lifecycle rules.
@@ -62,6 +64,26 @@ Required staging secrets:
 - `S3_SECRET_ACCESS_KEY`
 - `S3_PUBLIC_BASE_URL`
 - `SUPPORT_EMAIL`
+
+Railway setup:
+
+1. Create a Railway project named `fame4help-staging`.
+2. Add PostgreSQL and Redis services.
+3. Add an API service from the GitHub repo:
+   - Config path: `/apps/api/railway.json`
+   - Public domain enabled
+   - Healthcheck: `/v1/health`
+4. Add an Admin service from the GitHub repo:
+   - Config path: `/apps/admin/railway.json`
+   - Public domain enabled or access-restricted
+5. Set `DATABASE_URL` and `REDIS_URL` from Railway service variables.
+6. Set `CORS_ORIGINS` to the admin URL, mobile preview URL and production website URL.
+7. Run migrations from a trusted machine or CI:
+
+```bash
+DATABASE_URL=<railway-postgres-url> npm run db:migrate
+DATABASE_URL=<railway-postgres-url> npm run db:seed
+```
 
 Run the local readiness checker:
 
