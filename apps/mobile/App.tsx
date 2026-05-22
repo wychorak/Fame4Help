@@ -16,6 +16,7 @@ import { CampaignDetailScreen } from "./src/screens/CampaignDetailScreen";
 import { ApplyCampaignScreen } from "./src/screens/ApplyCampaignScreen";
 import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
 import { ConversationScreen } from "./src/screens/ConversationScreen";
+import { SafetySupportScreen } from "./src/screens/SafetySupportScreen";
 import { useSessionStore } from "./src/store/session";
 import { registerForPushNotificationsAsync } from "./src/services/notifications";
 import { logFirebaseAppEvent, syncFirebaseInstallation } from "./src/services/firebase";
@@ -51,6 +52,7 @@ function AppStack() {
       <Stack.Screen name="ApplyCampaign" component={ApplyCampaignScreen} />
       <Stack.Screen name="Applicants" component={ApplicantsScreen} />
       <Stack.Screen name="Conversation" component={ConversationScreen} />
+      <Stack.Screen name="SafetySupport" component={SafetySupportScreen} />
     </Stack.Navigator>
   );
 }

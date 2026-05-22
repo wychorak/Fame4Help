@@ -1,5 +1,6 @@
 import { Settings, ShieldCheck } from "lucide-react-native";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { rankForFollowers } from "@fame4help/shared";
@@ -19,6 +20,7 @@ type Profile = {
 };
 
 export function ProfileScreen() {
+  const navigation = useNavigation<any>();
   const logout = useSessionStore((state) => state.logout);
   const queryClient = useQueryClient();
   const { data } = useQuery({
@@ -80,18 +82,18 @@ export function ProfileScreen() {
         <PrimaryButton onPress={() => updateMutation.mutate()}>{updateMutation.isPending ? "Saving..." : "Save profile"}</PrimaryButton>
       </View>
 
-      <View style={styles.safety}>
+      <Pressable style={styles.safety} onPress={() => navigation.navigate("SafetySupport")}>
         <View style={styles.safetyTitleRow}>
           <ShieldCheck color="#8ACE00" />
           <Text style={styles.safetyTitle}>Safety center</Text>
         </View>
         <Text style={styles.safetyText}>Report users, manage blocking, download data or delete account.</Text>
-      </View>
+      </Pressable>
 
-      <View style={styles.donation}>
+      <Pressable style={styles.donation} onPress={() => navigation.navigate("SafetySupport")}>
         <Text style={styles.donationTitle}>Support the App</Text>
         <Text style={styles.donationText}>Donations help develop Fame4Help. iOS payment flow will stay App Store compliant.</Text>
-      </View>
+      </Pressable>
 
       <View style={styles.logout}>
         <PrimaryButton onPress={logout}>Log out</PrimaryButton>

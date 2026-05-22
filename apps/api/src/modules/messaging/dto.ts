@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { IsBoolean, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 export class CreateConversationDto {
   @IsUUID()
@@ -18,4 +18,10 @@ export class SendMessageDto {
   @IsOptional()
   @IsString()
   imageUrl?: string;
+}
+
+export class ConversationSafetyDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
 }

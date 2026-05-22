@@ -56,6 +56,7 @@ export class MessagingService {
       where: { conversationId_userId: { conversationId, userId: senderId } }
     });
     if (!participant) throw new BadRequestException("You are not a participant in this conversation.");
+    if (participant.blockedAt) throw new BadRequestException("Conversation is blocked.");
     return this.prisma.message.create({
       data: {
         conversationId,
@@ -70,6 +71,24 @@ export class MessagingService {
     return this.prisma.conversationParticipant.update({
       where: { conversationId_userId: { conversationId, userId } },
       data: { lastReadAt: new Date(), folder: "MAIN" }
+    });
+  }
+
+  setMuted(conversationId: string, userId: string, muted: boolean) {
+    return this.prisma.conversationParticipant.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: { mutedAt: muted ? new Date() : null }
+    });
+  }
+
+  setBlocked(conversationId: string, userId: string, blocked: boolean) {
+    return this.prisma.conversationParticipant.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: {
+        blockedAt: blocked ? new Date() : null,
+        mutedAt: blocked ? new Date() : null,
+        folder: blocked ? "SPAM" : "MAIN"
+      }
     });
   }
 }
