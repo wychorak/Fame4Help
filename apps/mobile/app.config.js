@@ -25,6 +25,7 @@ function readFirebaseIosPlist() {
 }
 
 const firebaseFromPlist = readFirebaseIosPlist();
+const easProjectId = process.env.EAS_PROJECT_ID ?? appJson.expo.extra.eas?.projectId;
 
 function hasModule(name) {
   try {
@@ -74,8 +75,6 @@ module.exports = ({ config }) => ({
       privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? "https://fame4help.com/privacy",
       termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? "https://fame4help.com/terms"
     },
-    eas: {
-      projectId: process.env.EAS_PROJECT_ID ?? appJson.expo.extra.eas.projectId
-    }
+    ...(easProjectId ? { eas: { projectId: easProjectId } } : {})
   }
 });

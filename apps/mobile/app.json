@@ -30,9 +30,21 @@
       "enablePreviewMode": false,
       "googleWebClientId": "",
       "googleIosClientId": "",
+      "firebase": {
+        "apiKey": "AIzaSyBJ9cK4T7CO1uerwDIgTEV8bflAKyPNB28",
+        "appId": "1:220425841262:ios:cf2522c2d2f77c1b81547f",
+        "projectId": "fame4help",
+        "messagingSenderId": "220425841262",
+        "storageBucket": "fame4help.firebasestorage.app"
+      },
+      "legal": {
+        "privacyUrl": "https://fame4help.com/privacy",
+        "termsUrl": "https://fame4help.com/terms"
+      },
       "eas": {
-        "projectId": "replace-with-eas-project-id"
+        "projectId": "2c7bd286-9fdf-46bc-91f2-be8130b3eb6c"
       }
-    }
+    },
+    "owner": "wychorakkffd"
   }
 }

@@ -9,6 +9,8 @@ This runbook is the launch path for the current project, not a generic wishlist.
 - Firebase project number: `220425841262`.
 - iOS bundle id: `com.fame4help.com`.
 - Firebase iOS app id: `1:220425841262:ios:cf2522c2d2f77c1b81547f`.
+- EAS account/project: `@wychorakkffd/fame4help`.
+- EAS project id: `2c7bd286-9fdf-46bc-91f2-be8130b3eb6c`.
 - First launch hosting: Railway for API, admin, PostgreSQL and Redis.
 - Storage: S3-compatible bucket, preferably Cloudflare R2 for launch costs.
 - Auth source of truth: NestJS API, not Firebase Auth.
@@ -30,11 +32,11 @@ npx eas-cli init
 npx eas-cli project:info
 ```
 
-After EAS creates the project, set `EAS_PROJECT_ID` in local `.env` and in EAS environments:
+The current project is already linked to EAS. Keep this value in local `.env` and in EAS environments:
 
 ```bash
-npx eas-cli env:create --environment preview --name EAS_PROJECT_ID --value <eas-project-id> --visibility plaintext
-npx eas-cli env:create --environment production --name EAS_PROJECT_ID --value <eas-project-id> --visibility plaintext
+npx eas-cli env:create --environment preview --name EAS_PROJECT_ID --value 2c7bd286-9fdf-46bc-91f2-be8130b3eb6c --visibility plaintext --force
+npx eas-cli env:create --environment production --name EAS_PROJECT_ID --value 2c7bd286-9fdf-46bc-91f2-be8130b3eb6c --visibility plaintext --force
 ```
 
 Set the mobile API URLs after Railway creates domains:
@@ -56,14 +58,26 @@ npx eas-cli env:create --environment production --name EXPO_PUBLIC_FIREBASE_STOR
 
 ## 4. Railway Setup
 
-Create one Railway project named `fame4help-staging` first.
+Railway staging project was created from the dashboard.
+
+- Project name: `fame4help-staging`.
+- Project id: `b6f5834d-3087-47a0-91e9-4305d49ad706`.
+- Environment: `production` inside Railway, used as Fame4Help staging until production is split.
 
 Services:
 
-- PostgreSQL.
-- Redis.
-- API from the GitHub repo using `apps/api/railway.json`.
-- Admin from the GitHub repo using `apps/admin/railway.json`.
+- PostgreSQL: created and online.
+- Redis: created and online.
+- API service placeholder: created as empty service, source not connected yet.
+- Admin service placeholder: created as empty service, source not connected yet.
+
+Next Railway source step:
+
+1. Connect the GitHub repository once it exists, or finish Railway CLI login and deploy from local.
+2. Connect API service to `apps/api/railway.json`.
+3. Connect Admin service to `apps/admin/railway.json`.
+4. Generate a public domain for API.
+5. Set `EXPO_PUBLIC_API_URL` in EAS to the generated API `/v1` URL.
 
 Required API variables:
 
