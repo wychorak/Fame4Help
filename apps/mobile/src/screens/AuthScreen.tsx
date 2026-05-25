@@ -22,18 +22,21 @@ type AuthSession = {
   userId?: string;
 };
 
+const previewEnabled = Boolean(Constants.expoConfig?.extra?.enablePreviewMode) && __DEV__;
+
 export function AuthScreen() {
   const navigation = useNavigation<any>();
   const setSession = useSessionStore((state) => state.setSession);
   const [accountType, setAccountType] = useState<AccountType>(AccountType.PublicFigure);
-  const [email, setEmail] = useState("creator@fame4help.com");
-  const [password, setPassword] = useState("Fame4HelpDemo123!");
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState(previewEnabled ? "creator@fame4help.com" : "");
+  const [password, setPassword] = useState(previewEnabled ? "Fame4HelpDemo123!" : "");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [status, setStatus] = useState<string | undefined>();
   const googleWebClientId = Constants.expoConfig?.extra?.googleWebClientId as string | undefined;
   const googleIosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | undefined;
-  const previewEnabled = Boolean(Constants.expoConfig?.extra?.enablePreviewMode) && __DEV__;
+  const instagramClientId = Constants.expoConfig?.extra?.instagramClientId as string | undefined;
   const googleEnabled = Boolean(googleWebClientId || googleIosClientId);
+  const instagramEnabled = Boolean(instagramClientId);
   const safeGoogleWebClientId = googleWebClientId || "preview-disabled.apps.googleusercontent.com";
   const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
     webClientId: safeGoogleWebClientId,
@@ -57,6 +60,10 @@ export function AuthScreen() {
 
   const submit = async () => {
     setStatus(undefined);
+    if (mode === "forgot") {
+      await forgotPassword();
+      return;
+    }
     try {
       const session = await api<AuthSession>(
         mode === "login" ? "/auth/login" : "/auth/register",
@@ -66,6 +73,18 @@ export function AuthScreen() {
         }
       );
       setSession(session);
+    } catch (error) {
+      setStatus(readError(error));
+    }
+  };
+
+  const forgotPassword = async () => {
+    try {
+      await api("/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email })
+      });
+      setStatus("If this email exists, password reset instructions will be sent.");
     } catch (error) {
       setStatus(readError(error));
     }
@@ -173,7 +192,7 @@ export function AuthScreen() {
           <Pressable
             onPress={() => {
               setAccountType(AccountType.PublicFigure);
-              setEmail("creator@fame4help.com");
+              if (previewEnabled) setEmail("creator@fame4help.com");
             }}
             style={[styles.roleCard, accountType === AccountType.PublicFigure && styles.selectedRole]}
           >
@@ -186,7 +205,7 @@ export function AuthScreen() {
           <Pressable
             onPress={() => {
               setAccountType(AccountType.NeedCreator);
-              setEmail("brand@fame4help.com");
+              if (previewEnabled) setEmail("brand@fame4help.com");
             }}
             style={[styles.roleCard, styles.darkRole, accountType === AccountType.NeedCreator && styles.selectedDarkRole]}
           >
@@ -206,11 +225,14 @@ export function AuthScreen() {
             <Pressable onPress={() => setMode("register")} style={[styles.modeButton, mode === "register" && styles.activeMode]}>
               <Text style={styles.modeText}>Register</Text>
             </Pressable>
+            <Pressable onPress={() => setMode("forgot")} style={[styles.modeButton, mode === "forgot" && styles.activeMode]}>
+              <Text style={styles.modeText}>Reset</Text>
+            </Pressable>
           </View>
           <TextInput placeholder="Email" value={email} onChangeText={setEmail} style={styles.input} keyboardType="email-address" autoCapitalize="none" />
-          <TextInput placeholder="Password" value={password} onChangeText={setPassword} style={[styles.input, styles.lastInput]} secureTextEntry />
+          {mode === "forgot" ? null : <TextInput placeholder="Password" value={password} onChangeText={setPassword} style={[styles.input, styles.lastInput]} secureTextEntry />}
           {status ? <Text style={styles.status}>{status}</Text> : null}
-          <PrimaryButton onPress={submit}>Continue</PrimaryButton>
+          <PrimaryButton onPress={submit}>{mode === "forgot" ? "Send reset instructions" : "Continue"}</PrimaryButton>
           <View style={styles.oauthRow}>
             <Pressable onPress={startAppleLogin} style={styles.oauthItem}>
               <KeyRound size={16} color="#59606A" />
@@ -220,10 +242,12 @@ export function AuthScreen() {
               <Chrome size={16} color="#59606A" />
               <Text style={[styles.oauthText, styles.oauthIconText]}>Google</Text>
             </Pressable>
-            <View style={styles.oauthItem}>
-              <Instagram size={16} color="#59606A" />
-              <Text style={[styles.oauthText, styles.oauthIconText]}>Instagram</Text>
-            </View>
+            {instagramEnabled ? (
+              <View style={styles.oauthItem}>
+                <Instagram size={16} color="#59606A" />
+                <Text style={[styles.oauthText, styles.oauthIconText]}>Instagram</Text>
+              </View>
+            ) : null}
           </View>
           {previewEnabled ? (
             <Pressable onPress={startPreview} style={styles.previewButton}>

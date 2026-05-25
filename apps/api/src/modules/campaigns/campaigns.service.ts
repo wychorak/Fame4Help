@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { AccountType, ApplicationStatus, Campaign, CampaignStatus, MainPlatform, Prisma, Profile } from "@prisma/client";
 import { ContentModerationService } from "../moderation/content-moderation.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ApplicationQueryDto, ApplyCampaignDto, CampaignQueryDto, CreateCampaignDto, UpdateApplicationStatusDto } from "./dto";
 
@@ -8,7 +9,8 @@ import { ApplicationQueryDto, ApplyCampaignDto, CampaignQueryDto, CreateCampaign
 export class CampaignsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly moderation: ContentModerationService
+    private readonly moderation: ContentModerationService,
+    private readonly notifications: NotificationsService
   ) {}
 
   async list(query: CampaignQueryDto) {
@@ -30,7 +32,12 @@ export class CampaignsService {
         ownerProfile: { select: { username: true, avatarUploadId: true } },
         _count: { select: { applications: true, savedBy: true } }
       },
-      orderBy: query.sort === "budget" ? { budgetMax: "desc" } : { publishedAt: "desc" },
+      orderBy:
+        query.sort === "budget"
+          ? { budgetMax: "desc" }
+          : query.sort === "popular"
+            ? { viewCount: "desc" }
+            : { publishedAt: "desc" },
       take: 40
     });
   }
@@ -100,15 +107,24 @@ export class CampaignsService {
     if (!applicant || applicant.accountType !== AccountType.PUBLIC_FIGURE) throw new BadRequestException("Only public figures can apply.");
 
     try {
-      return await this.prisma.application.create({
+      const application = await this.prisma.application.create({
         data: {
           campaignId,
           applicantId,
           pitch: dto.pitch ?? null,
           proposedRate: dto.proposedRate ?? null,
           deliverables: dto.deliverables ?? []
-        }
+        },
+        include: { campaign: { select: { title: true, ownerId: true } } }
       });
+      await this.notifications.notifyUser({
+        userId: application.campaign.ownerId,
+        type: "campaign.application.created",
+        title: "New campaign applicant",
+        body: `Someone applied to ${application.campaign.title}.`,
+        data: { campaignId, applicationId: application.id }
+      });
+      return application;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         throw new BadRequestException("You have already applied to this campaign.");
@@ -213,6 +229,23 @@ export class CampaignsService {
             ]
           }
         }
+      });
+      await this.notifications.notifyUser({
+        userId: updated.applicantId,
+        type: "campaign.application.accepted",
+        title: "Application accepted",
+        body: `Your application for ${updated.campaign.title} was accepted.`,
+        data: { campaignId: updated.campaignId, applicationId: updated.id, conversationId: conversation.id }
+      });
+    }
+
+    if (dto.status === ApplicationStatus.REJECTED) {
+      await this.notifications.notifyUser({
+        userId: updated.applicantId,
+        type: "campaign.application.rejected",
+        title: "Application update",
+        body: `Your application for ${updated.campaign.title} was not selected this time.`,
+        data: { campaignId: updated.campaignId, applicationId: updated.id }
       });
     }
 

@@ -30,6 +30,7 @@
       "enablePreviewMode": false,
       "googleWebClientId": "",
       "googleIosClientId": "",
+      "instagramClientId": "",
       "firebase": {
         "apiKey": "AIzaSyBJ9cK4T7CO1uerwDIgTEV8bflAKyPNB28",
         "appId": "1:220425841262:ios:cf2522c2d2f77c1b81547f",

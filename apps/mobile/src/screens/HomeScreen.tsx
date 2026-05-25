@@ -1,7 +1,8 @@
 import { Bell, SlidersHorizontal } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
 import { campaignCategories } from "@fame4help/shared";
 import { CampaignCard } from "../components/CampaignCard";
 import { Screen } from "../components/Screen";
@@ -47,9 +48,11 @@ const demoCampaigns: CampaignPreview[] = [
 export function HomeScreen() {
   const navigation = useNavigation<any>();
   const previewMode = useSessionStore((state) => state.previewMode);
+  const [category, setCategory] = useState<string | undefined>();
+  const [sort, setSort] = useState<"newest" | "popular" | "budget">("newest");
   const { data, isFetching, isError } = useQuery({
-    queryKey: ["campaigns", "home"],
-    queryFn: () => api<CampaignPreview[]>("/campaigns"),
+    queryKey: ["campaigns", "home", category, sort],
+    queryFn: () => api<CampaignPreview[]>(campaignQuery(category, sort)),
     retry: 1
   });
   const campaigns = data?.length ? data : previewMode ? demoCampaigns : [];
@@ -67,10 +70,24 @@ export function HomeScreen() {
         </View>
       </View>
       <View style={styles.chipRow}>
-        {campaignCategories.slice(0, 6).map((category) => (
-          <View key={category} style={styles.chip}>
-            <Text style={styles.chipText}>{category}</Text>
-          </View>
+        <Pressable onPress={() => setCategory(undefined)} style={[styles.chip, !category && styles.activeChip]}>
+          <Text style={styles.chipText}>All</Text>
+        </Pressable>
+        {campaignCategories.slice(0, 6).map((item) => (
+          <Pressable key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.activeChip]}>
+            <Text style={styles.chipText}>{item}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.sortRow}>
+        {[
+          ["newest", "Newest"],
+          ["popular", "Trending"],
+          ["budget", "Budget"]
+        ].map(([value, label]) => (
+          <Pressable key={value} onPress={() => setSort(value as typeof sort)} style={[styles.sortChip, sort === value && styles.activeSortChip]}>
+            <Text style={[styles.sortText, sort === value && styles.activeSortText]}>{label}</Text>
+          </Pressable>
         ))}
       </View>
       {isFetching ? <Text style={styles.feedStatus}>Refreshing marketplace...</Text> : null}
@@ -91,6 +108,12 @@ export function HomeScreen() {
       ))}
     </Screen>
   );
+}
+
+function campaignQuery(category: string | undefined, sort: "newest" | "popular" | "budget") {
+  const params = [`sort=${encodeURIComponent(sort)}`];
+  if (category) params.push(`category=${encodeURIComponent(category)}`);
+  return `/campaigns?${params.join("&")}`;
 }
 
 function formatBudget(campaign: CampaignPreview) {
@@ -135,9 +158,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8
   },
+  activeChip: {
+    backgroundColor: "#DCFCE7"
+  },
   chipText: {
     fontWeight: "600",
     color: "#101214"
+  },
+  sortRow: {
+    marginBottom: 18,
+    flexDirection: "row",
+    gap: 8
+  },
+  sortChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    paddingHorizontal: 14,
+    paddingVertical: 8
+  },
+  activeSortChip: {
+    borderColor: "#8ACE00",
+    backgroundColor: "#101214"
+  },
+  sortText: {
+    fontWeight: "800",
+    color: "#59606A"
+  },
+  activeSortText: {
+    color: "#FFFFFF"
   },
   feedStatus: {
     marginBottom: 12,

@@ -21,6 +21,7 @@ import { SafetySupportScreen } from "./src/screens/SafetySupportScreen";
 import { LegalScreen } from "./src/screens/LegalScreen";
 import { useSessionStore } from "./src/store/session";
 import { Screen } from "./src/components/Screen";
+import { api } from "./src/services/api";
 
 const queryClient = new QueryClient();
 const Stack = createNativeStackNavigator();
@@ -109,6 +110,12 @@ export default function App() {
       });
 
       if (accessToken) {
+        if (pushToken?.data) {
+          await api("/settings/me", {
+            method: "PATCH",
+            body: JSON.stringify({ firebasePushToken: pushToken.data, pushEnabled: true })
+          });
+        }
         await logFirebaseAppEvent("session_authenticated", {
           accountType: accountType ?? null
         });

@@ -2,6 +2,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, MessageCircle, SlidersHorizontal, X } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
 import { useSessionStore } from "../store/session";
@@ -57,9 +58,11 @@ export function ApplicantsScreen() {
   const campaign = route.params?.campaign;
   const queryClient = useQueryClient();
   const previewMode = useSessionStore((state) => state.previewMode);
+  const [sort, setSort] = useState<"reach" | "rate" | "newest">("reach");
+  const [status, setStatus] = useState<"PENDING" | "ACCEPTED" | "REJECTED" | undefined>();
   const { data, isError } = useQuery({
-    queryKey: ["campaign-applicants", campaign.id],
-    queryFn: () => api<Applicant[]>(`/campaigns/${campaign.id}/applications?sort=reach`),
+    queryKey: ["campaign-applicants", campaign.id, sort, status],
+    queryFn: () => api<Applicant[]>(applicantsQuery(campaign.id, sort, status)),
     retry: 1
   });
   const applicants = data?.length ? data : previewMode ? demoApplicants : [];
@@ -97,8 +100,27 @@ export function ApplicantsScreen() {
       {isError && !previewMode ? <Text style={styles.status}>Could not load applicants for this campaign.</Text> : null}
 
       <View style={styles.filterRow}>
-        {["Reach", "Rank", "Rate", "Category"].map((filter) => (
-          <View key={filter} style={styles.filter}><Text style={styles.filterText}>{filter}</Text></View>
+        {[
+          ["reach", "Reach"],
+          ["rate", "Rate"],
+          ["newest", "Newest"]
+        ].map(([value, label]) => (
+          <Pressable key={value} onPress={() => setSort(value as typeof sort)} style={[styles.filter, sort === value && styles.activeFilter]}>
+            <Text style={[styles.filterText, sort === value && styles.activeFilterText]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.statusFilterRow}>
+        {[
+          [undefined, "All"],
+          ["PENDING", "Pending"],
+          ["ACCEPTED", "Accepted"],
+          ["REJECTED", "Rejected"]
+        ].map(([value, label]) => (
+          <Pressable key={label} onPress={() => setStatus(value as typeof status)} style={[styles.filter, status === value && styles.activeFilter]}>
+            <Text style={[styles.filterText, status === value && styles.activeFilterText]}>{label}</Text>
+          </Pressable>
         ))}
       </View>
 
@@ -111,7 +133,7 @@ export function ApplicantsScreen() {
             <View style={styles.avatar} />
             <View style={styles.cardBody}>
               <Text style={styles.name}>@{profile?.username ?? "creator"}</Text>
-              <Text style={styles.meta}>{profile?.followerCount.toLocaleString() ?? "0"} followers · {profile?.reachRankKey ?? "rank"}</Text>
+              <Text style={styles.meta}>{profile?.followerCount.toLocaleString() ?? "0"} followers - {profile?.reachRankKey ?? "rank"}</Text>
               <Text style={styles.pitch}>{item.pitch}</Text>
               <View style={styles.tags}>
                 <Text style={styles.tag}>{profile?.mainPlatform ?? "PLATFORM"}</Text>
@@ -156,6 +178,12 @@ export function ApplicantsScreen() {
   );
 }
 
+function applicantsQuery(campaignId: string, sort: "reach" | "rate" | "newest", status?: "PENDING" | "ACCEPTED" | "REJECTED") {
+  const params = [`sort=${encodeURIComponent(sort)}`];
+  if (status) params.push(`status=${encodeURIComponent(status)}`);
+  return `/campaigns/${campaignId}/applications?${params.join("&")}`;
+}
+
 const styles = StyleSheet.create({
   back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 20 },
   backText: { fontWeight: "700", color: "#101214" },
@@ -164,9 +192,12 @@ const styles = StyleSheet.create({
   subtitle: { marginTop: 4, maxWidth: 270, color: "#59606A" },
   filterButton: { height: 48, width: 48, borderRadius: 24, backgroundColor: "#F4F6F8", alignItems: "center", justifyContent: "center" },
   status: { marginTop: 16, color: "#59606A", fontWeight: "600" },
-  filterRow: { marginVertical: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  filterRow: { marginTop: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  statusFilterRow: { marginTop: 10, marginBottom: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filter: { borderRadius: 999, backgroundColor: "#F4F6F8", paddingHorizontal: 14, paddingVertical: 9 },
   filterText: { fontWeight: "700", color: "#101214" },
+  activeFilter: { backgroundColor: "#101214" },
+  activeFilterText: { color: "#FFFFFF" },
   card: { marginBottom: 14, borderRadius: 28, backgroundColor: "#FFFFFF", padding: 18, flexDirection: "row", gap: 14 },
   avatar: { height: 58, width: 58, borderRadius: 29, backgroundColor: "#8ACE00" },
   cardBody: { flex: 1 },

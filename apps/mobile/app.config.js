@@ -64,6 +64,7 @@ module.exports = ({ config }) => ({
     enablePreviewMode: process.env.EXPO_PUBLIC_ENABLE_PREVIEW_MODE === "true",
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? appJson.expo.extra.googleWebClientId,
     googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? appJson.expo.extra.googleIosClientId,
+    instagramClientId: process.env.EXPO_PUBLIC_INSTAGRAM_CLIENT_ID ?? appJson.expo.extra.instagramClientId,
     firebase: {
       apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? firebaseFromPlist.apiKey,
       appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID ?? firebaseFromPlist.appId ?? appJson.expo.extra.firebaseAppleAppId,
