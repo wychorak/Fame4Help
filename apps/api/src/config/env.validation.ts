@@ -3,6 +3,7 @@ import { z } from "zod";
 const baseSchema = z.object({
   NODE_ENV: z.string().default("development"),
   APP_ENV: z.enum(["local", "development", "staging", "production"]).default("local"),
+  PORT: z.coerce.number().int().positive().optional(),
   API_PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
@@ -29,7 +30,7 @@ const productionSchema = baseSchema.extend({
 });
 
 export function validateEnv(config: Record<string, unknown>) {
-  const appEnv = config.APP_ENV === "production" || config.NODE_ENV === "production" ? "production" : config.APP_ENV;
+  const appEnv = config.APP_ENV === "production" ? "production" : config.APP_ENV;
   const schema = appEnv === "production" ? productionSchema : baseSchema;
   const parsed = schema.safeParse(config);
 

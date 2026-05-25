@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build -w @fame4help/shared && npm run build -w @fame4help/admin",
+  "installCommand": "npm ci",
+  "outputDirectory": "apps/admin/.next",
+  "framework": "nextjs"
+}

@@ -18,7 +18,7 @@ type Report = {
   message?: { body?: string | null; deletedAt?: string | null } | null;
 };
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/v1";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://delightful-balance-production-244c.up.railway.app/v1";
 
 export default function AdminHome() {
   const [token, setToken] = useState("");

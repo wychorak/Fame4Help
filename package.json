@@ -15,6 +15,7 @@
     "dev:preview-api": "node tools/preview-api.mjs",
     "db:generate": "npm run prisma:generate -w @fame4help/database",
     "db:migrate": "npm run prisma:migrate -w @fame4help/database",
+    "db:deploy": "npm run prisma:deploy -w @fame4help/database",
     "db:seed": "npm run prisma:seed -w @fame4help/database",
     "firebase:rules": "firebase deploy --only firestore:rules",
     "launch:check": "node tools/launch-check.mjs",

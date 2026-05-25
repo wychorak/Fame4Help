@@ -70,14 +70,17 @@ Services:
 - Redis: created and online.
 - API service placeholder: created as empty service, source not connected yet.
 - Admin service placeholder: created as empty service, source not connected yet.
+- API local CLI deploy: successful for service `delightful-balance`.
+- API staging domain: `https://delightful-balance-production-244c.up.railway.app`.
+- API staging healthcheck: `200 OK` on `/v1/health`.
+- Railway Postgres migrations: applied successfully with `npm run db:deploy`.
+- Railway Postgres seed: applied successfully with `npm run db:seed`.
 
 Next Railway source step:
 
-1. Connect the GitHub repository once it exists, or finish Railway CLI login and deploy from local.
-2. Connect API service to `apps/api/railway.json`.
-3. Connect Admin service to `apps/admin/railway.json`.
-4. Generate a public domain for API.
-5. Set `EXPO_PUBLIC_API_URL` in EAS to the generated API `/v1` URL.
+1. Connect API service to `apps/api/railway.json` for GitHub-based deploys.
+2. Connect Admin service to `apps/admin/railway.json` if Railway remains the admin host.
+3. Set `EXPO_PUBLIC_API_URL` in EAS production to the final production API `/v1` URL once the production domain is chosen.
 
 Required API variables:
 
@@ -111,12 +114,24 @@ Required Admin variables:
 ```bash
 APP_ENV=staging
 NODE_ENV=production
-NEXT_PUBLIC_API_URL=https://<api-domain>/v1
+NEXT_PUBLIC_API_URL=https://delightful-balance-production-244c.up.railway.app/v1
 ```
+
+## 5. Vercel Admin
+
+The repository includes a root `vercel.json` for deploying the Next.js admin dashboard from the monorepo.
+
+Recommended Vercel environment variable:
+
+```text
+NEXT_PUBLIC_API_URL=https://delightful-balance-production-244c.up.railway.app/v1
+```
+
+Use the final production API URL for production once the production domain is assigned.
 
 Do not paste Firebase service account JSON or storage secrets into chat. Add them directly in Railway variables or a secure CI secret store.
 
-## 5. Firebase APNs
+## 6. Firebase APNs
 
 This part needs Apple Developer access and cannot be generated safely from this repo.
 
@@ -131,7 +146,7 @@ This part needs Apple Developer access and cannot be generated safely from this 
 
 Never commit the `.p8` file.
 
-## 6. Firebase App Check
+## 7. Firebase App Check
 
 For iOS launch:
 
@@ -143,7 +158,7 @@ For iOS launch:
 
 Do not enforce before TestFlight, because Expo Go/dev builds can fail integrity checks.
 
-## 7. First Staging Verification
+## 8. First Staging Verification
 
 ```bash
 npm run lint
