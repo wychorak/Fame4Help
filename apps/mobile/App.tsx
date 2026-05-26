@@ -19,6 +19,7 @@ import { ApplicantsScreen } from "./src/screens/ApplicantsScreen";
 import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { SafetySupportScreen } from "./src/screens/SafetySupportScreen";
 import { LegalScreen } from "./src/screens/LegalScreen";
+import { NotificationsScreen } from "./src/screens/NotificationsScreen";
 import { useSessionStore } from "./src/store/session";
 import { Screen } from "./src/components/Screen";
 import { api } from "./src/services/api";
@@ -74,6 +75,7 @@ function AppStack() {
       <Stack.Screen name="ApplyCampaign" component={ApplyCampaignScreen} />
       <Stack.Screen name="Applicants" component={ApplicantsScreen} />
       <Stack.Screen name="Conversation" component={ConversationScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="SafetySupport" component={SafetySupportScreen} />
       <Stack.Screen name="Legal" component={LegalScreen} />
     </Stack.Navigator>

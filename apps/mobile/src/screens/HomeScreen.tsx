@@ -66,7 +66,9 @@ export function HomeScreen() {
         </View>
         <View style={styles.iconRow}>
           <SlidersHorizontal color="#101214" />
-          <Bell color="#101214" />
+          <Pressable onPress={() => navigation.navigate("Notifications")} style={styles.iconButton}>
+            <Bell color="#101214" />
+          </Pressable>
         </View>
       </View>
       <View style={styles.chipRow}>
@@ -144,7 +146,14 @@ const styles = StyleSheet.create({
   },
   iconRow: {
     flexDirection: "row",
+    alignItems: "center",
     gap: 12
+  },
+  iconButton: {
+    height: 32,
+    width: 32,
+    alignItems: "center",
+    justifyContent: "center"
   },
   chipRow: {
     marginBottom: 24,

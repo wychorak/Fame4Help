@@ -14,6 +14,8 @@ Last reviewed: 2026-05-26.
 - Applicant sorting/status filters now call the API instead of acting as static UI.
 - Production auth no longer pre-fills demo credentials.
 - Mobile forgot-password flow now calls the real API endpoint.
+- API exposes notification inbox endpoints for stored notifications.
+- Mobile has a Notifications screen connected from the home bell icon.
 
 ## Remaining Before Official App Store Launch
 
@@ -29,7 +31,6 @@ Last reviewed: 2026-05-26.
 - Add full upload UI for profile photos, campaign images, message images and achievement images.
 - Add richer profile onboarding for all required fields: names, platform links, rates, achievements, max 9 photos and profile theme.
 - Add campaign owner analytics screen using `/campaigns/:id/stats`.
-- Add notifications inbox screen for stored API notifications.
 - Add admin user moderation screens beyond reports: users, shadow ban, suspension, admin notes and audit logs.
 - Verify TestFlight on a physical iPhone:
   - register/login,

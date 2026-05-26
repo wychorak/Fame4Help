@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { FirebaseService } from "../firebase/firebase.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -19,6 +20,28 @@ export class NotificationsService {
     private readonly firebase: FirebaseService
   ) {}
 
+  list(userId: string) {
+    return this.prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 50
+    });
+  }
+
+  markRead(userId: string, id: string) {
+    return this.prisma.notification.update({
+      where: { id, userId },
+      data: { readAt: new Date() }
+    });
+  }
+
+  markAllRead(userId: string) {
+    return this.prisma.notification.updateMany({
+      where: { userId, readAt: null },
+      data: { readAt: new Date() }
+    });
+  }
+
   async notifyUser(input: NotifyInput) {
     const notification = await this.prisma.notification.create({
       data: {
@@ -26,7 +49,7 @@ export class NotificationsService {
         type: input.type,
         title: input.title,
         body: input.body,
-        data: input.data ?? {},
+        data: input.data ?? Prisma.JsonNull,
         sentAt: new Date()
       }
     });
