@@ -1,31 +1,35 @@
-# Fame4Help Privacy Policy
+# Fame4Help privacy notice — pre-launch draft
 
-This draft must be reviewed by counsel before production launch.
+> This draft documents the prototype's intended data flows. It must be completed with the operator's legal identity, jurisdiction-specific disclosures and counsel review before publication or production use.
 
-## Data We Collect
+## Data categories
 
-- Account data: email, password hash, login metadata.
-- Profile data: username, bio, profile images, social links, categories.
-- Marketplace data: campaigns, applications, saved campaigns.
-- Communication data: messages, reports, support requests.
-- Device and analytics data: push tokens, crash reports, app events, App Check signals.
+- account and authentication data: email, password hash, OAuth identifiers, sessions and login metadata
+- profile and marketplace data: username, biography, images, social links, campaigns, applications and saved items
+- communication and safety data: authored messages, reports, blocks, moderation records and support requests
+- device and operations data: push token, app/build version, crash diagnostics, security signals and limited product events
+- transaction data: payment provider identifiers, amount, currency and status when payments are enabled
 
-## How We Use Data
+## Purposes and legal basis
 
-- Provide marketplace features.
-- Send notifications.
-- Improve safety, recommendations, and product quality.
-- Prevent abuse, spam, scams, and unauthorized access.
-- Comply with legal obligations.
+The intended purposes are providing the marketplace, authenticating users, delivering requested communications, preventing abuse, operating support and meeting legal obligations. The production operator must document and publish the applicable GDPR legal basis for each purpose; consent must be separate and withdrawable where relied upon.
 
-## Firebase
+## Service providers and transfers
 
-Firebase may process crash, analytics, notification, Remote Config, and App Check data according to Firebase and Google Cloud terms.
+The planned stack may use hosting, PostgreSQL/Redis, Firebase/Google Cloud, object storage, email delivery, Apple/Google sign-in and Stripe. Before launch, list the selected processors, execute required agreements, document international-transfer safeguards and ensure production regions match the published notice.
 
-## GDPR Rights
+## Retention and deletion
 
-Eligible users may request access, correction, deletion, export, or restriction of personal data.
+Account deletion revokes active sessions and removes authentication, OAuth, recovery, profile, social-link and push-token identifiers from the application database. Messages, campaign records, reports, payment records and audit evidence may require limited retention for other users' conversations, fraud prevention or legal duties. Exact periods, storage-object deletion jobs and backup-expiry timelines are production blockers and must be published before launch.
+
+## User rights
+
+The prototype includes authenticated export and deletion endpoints. A production process must also support access, correction, restriction, objection, portability and complaint handling, verify the requester and respond within applicable deadlines. Exports are intentionally limited to the requester's records and messages they authored.
+
+## Security
+
+The API uses hashed credentials, rotating sessions, validation, rate limiting and restricted direct database access. No system is risk-free; production requires monitoring, incident response, backups, key rotation and independent testing.
 
 ## Contact
 
-fame4helpsupport@gmail.com
+Prototype contact: fame4helpsupport@gmail.com. Replace this with the controller's full legal identity, postal address and privacy contact before launch.

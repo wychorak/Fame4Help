@@ -311,10 +311,41 @@ export class AuthService {
 
   async deleteMe(userId: string) {
     const deletedAt = new Date();
+    const deletedUsername = `deleted_${userId.replace(/-/g, "")}`;
     await this.prisma.$transaction([
       this.prisma.session.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: deletedAt }
+      }),
+      this.prisma.oAuthAccount.deleteMany({ where: { userId } }),
+      this.prisma.passwordResetToken.deleteMany({ where: { userId } }),
+      this.prisma.emailVerificationToken.deleteMany({ where: { userId } }),
+      this.prisma.socialLink.deleteMany({ where: { profile: { userId } } }),
+      this.prisma.achievement.deleteMany({ where: { profile: { userId } } }),
+      this.prisma.profile.updateMany({
+        where: { userId },
+        data: {
+          firstName: null,
+          lastName: null,
+          username: deletedUsername,
+          avatarUploadId: null,
+          contactEmail: null,
+          bio: null,
+          categories: []
+        }
+      }),
+      this.prisma.userSettings.updateMany({
+        where: { userId },
+        data: {
+          pushEnabled: false,
+          emailEnabled: false,
+          marketingEnabled: false,
+          firebasePushToken: null
+        }
+      }),
+      this.prisma.upload.updateMany({
+        where: { ownerId: userId },
+        data: { status: "REJECTED" }
       }),
       this.prisma.user.update({
         where: { id: userId },
@@ -331,7 +362,7 @@ export class AuthService {
   }
 
   async exportMe(userId: string) {
-    const [user, ownedCampaigns, applications, savedCampaigns, reports, supportTickets, conversations] = await Promise.all([
+    const [user, ownedCampaigns, applications, savedCampaigns, reports, supportTickets, conversationMemberships, sentMessages] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -349,23 +380,19 @@ export class AuthService {
           settings: true
         }
       }),
-      this.prisma.campaign.findMany({ where: { ownerId: userId }, include: { applications: true, savedBy: true } }),
-      this.prisma.application.findMany({ where: { applicantId: userId }, include: { campaign: true } }),
-      this.prisma.savedCampaign.findMany({ where: { userId }, include: { campaign: true } }),
+      this.prisma.campaign.findMany({ where: { ownerId: userId } }),
+      this.prisma.application.findMany({ where: { applicantId: userId } }),
+      this.prisma.savedCampaign.findMany({ where: { userId } }),
       this.prisma.report.findMany({ where: { reporterId: userId } }),
       this.prisma.supportTicket.findMany({ where: { userId } }),
       this.prisma.conversationParticipant.findMany({
         where: { userId },
-        include: {
-          conversation: {
-            include: {
-              messages: {
-                orderBy: { createdAt: "asc" },
-                select: { id: true, senderId: true, body: true, imageUrl: true, createdAt: true, deletedAt: true }
-              }
-            }
-          }
-        }
+        select: { conversationId: true, folder: true, mutedAt: true, blockedAt: true, lastReadAt: true, createdAt: true }
+      }),
+      this.prisma.message.findMany({
+        where: { senderId: userId },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, conversationId: true, body: true, imageUrl: true, createdAt: true, deletedAt: true }
       })
     ]);
 
@@ -381,7 +408,8 @@ export class AuthService {
       savedCampaigns,
       reports,
       supportTickets,
-      conversations
+      conversationMemberships,
+      sentMessages
     };
   }
 

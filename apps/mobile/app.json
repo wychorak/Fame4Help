@@ -15,8 +15,7 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSCameraUsageDescription": "Fame4Help uses the camera to let you add profile and campaign photos.",
-        "NSPhotoLibraryUsageDescription": "Fame4Help uses your photo library to upload profile and campaign images.",
-        "NSUserTrackingUsageDescription": "Fame4Help uses analytics to improve the marketplace experience."
+        "NSPhotoLibraryUsageDescription": "Fame4Help uses your photo library to upload profile and campaign images."
       }
     },
     "plugins": [
