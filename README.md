@@ -1,16 +1,16 @@
 # Fame4Help
 
-> Status: full-stack product prototype. Core flows are implemented, but production infrastructure and external-service configuration are still required.
+> Full-stack marketplace prototype · 2026 · not yet production-ready
 
-Fame4Help is an iOS-first creator marketplace connecting public figures with brands, startups, creators and people who need promotion.
+Fame4Help is an iOS-first marketplace where creators can discover promotional campaigns, apply to collaborate and continue accepted partnerships in private conversations.
 
-## Product scope
+## Product highlights
 
-- two-sided onboarding for creators and campaign owners
-- campaign publishing, applications, ranking and applicant filtering
-- realtime messaging, notifications and saved operational state
-- report, block, moderation, support, export and account-deletion flows
-- mobile app, API, admin dashboard and shared domain packages in one monorepo
+- separate onboarding and profiles for creators and campaign owners
+- campaign publishing, discovery, applications and applicant ranking
+- authenticated realtime messaging and notification flows
+- reporting, blocking, moderation, support, data export and account deletion
+- mobile app, API, operations dashboard and shared packages in one monorepo
 
 ## Architecture
 
@@ -19,18 +19,29 @@ Fame4Help is an iOS-first creator marketplace connecting public figures with bra
 | Mobile | Expo, React Native, TypeScript, Zustand, TanStack Query |
 | API | NestJS, Prisma, PostgreSQL, Redis, Socket.IO |
 | Admin | Next.js App Router |
-| Mobile services | Firebase Push, Crashlytics, Analytics, Remote Config, App Check |
-| Payments | Stripe, subject to final App Store policy review |
+| Infrastructure | Firebase, S3-compatible storage, Stripe integration |
 
-## Repository layout
+```text
+apps/mobile      Expo client
+apps/api         NestJS REST API and realtime gateway
+apps/admin       Moderation dashboard prototype
+packages/database  Prisma schema and migrations
+packages/shared    Shared validation and domain logic
+```
 
-- `apps/mobile` — iOS-first Expo client
-- `apps/api` — NestJS REST API and realtime gateway
-- `apps/admin` — moderation and operations dashboard
-- `packages/database` — Prisma schema and client
-- `packages/shared` — shared validation, categories, enums and rank logic
+## Security and privacy
 
-## Run locally
+- Argon2 password hashing with a server-side pepper; short-lived access tokens and hashed, rotating refresh tokens
+- startup validation for production secrets, CORS allowlisting, Helmet, DTO allowlisting and API throttling
+- authenticated WebSocket connections with per-conversation membership checks
+- direct Firestore access denied by default; production Firebase requires App Check and restricted client API keys
+- account deletion revokes sessions and removes authentication, profile, social-link and push-token identifiers
+- user export is limited to the requesting user's records and messages they authored
+- credentials, service-account files, signing keys and infrastructure state are excluded from Git and Docker contexts
+
+The privacy policy is a pre-launch draft, not a claim of legal compliance. Production launch still requires counsel review, retention schedules, object-storage deletion, processor agreements, incident procedures and verified App Store privacy labels. See [`docs/security.md`](docs/security.md) and [`docs/legal/privacy-policy.md`](docs/legal/privacy-policy.md).
+
+## Local development
 
 ```bash
 npm ci
@@ -43,10 +54,16 @@ npm run dev:admin
 npm run dev:mobile
 ```
 
-Copy `.env.example` to `.env` and provide the documented infrastructure credentials. For a lightweight product preview without PostgreSQL, run `npm run dev:preview-api` and then start the mobile app for web.
+Copy `.env.example` to `.env` and replace every placeholder. Never place real credentials in Expo `EXPO_PUBLIC_*` variables because those values are embedded in the client bundle.
 
-## Verification and limitations
+## Verification
 
-After `npm run db:generate`, all workspaces pass type checking and the shared rank tests pass. `npm run launch:check` intentionally fails until production secrets and the iOS Firebase file are supplied. The dependency audit currently reports known transitive vulnerabilities; resolve and re-test them before a production launch.
+```bash
+npm run db:generate
+npm run typecheck
+npm test
+npm audit --audit-level=high
+npm run launch:check
+```
 
-See [`docs/app-store-launch-checklist.md`](docs/app-store-launch-checklist.md) and [`docs/deployment.md`](docs/deployment.md) for the remaining operational work.
+The readiness check is expected to fail without private production configuration. The admin dashboard and payments are integration prototypes; production deployment requires managed authentication, storage malware scanning, webhook monitoring and infrastructure hardening.

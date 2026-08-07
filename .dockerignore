@@ -13,4 +13,17 @@ coverage
 *.tsbuildinfo
 apps/mobile/GoogleService-Info.plist
 google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.p8
+*.p12
+*.key
+*.cer
+*.mobileprovision
+*.keystore
+*.jks
+.terraform
+*.tfstate
+*.tfstate.*
 tmp

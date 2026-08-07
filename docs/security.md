@@ -1,37 +1,32 @@
-# Security Architecture
+# Security model
 
-## Auth
+This document describes controls present in the prototype and the work required before production. It is not a certification or a completed penetration test.
 
-- Passwords are hashed with Argon2 plus a server-side pepper.
-- Access tokens expire quickly.
-- Refresh tokens rotate and are stored as hashes.
-- Device sessions support logout and suspicious login detection.
-- OAuth providers are linked to internal Fame4Help users, not used as the only source of identity.
+## Implemented controls
 
-## API Protection
+- Passwords use Argon2 with a server-side pepper.
+- Access tokens expire after 15 minutes; refresh tokens expire after 30 days, are stored as hashes and rotate on refresh.
+- Environment validation rejects missing or short API secrets before the service starts.
+- Helmet, a CORS allowlist, DTO allowlisting and request throttling protect the HTTP API.
+- WebSocket clients authenticate with an access token; conversation joins and message operations verify membership.
+- Prisma parameterizes database queries.
+- Upload URLs are short-lived, scoped to a server-generated object key and limited to approved image MIME types and 10 MB.
+- Direct client reads and writes to Firestore are denied by repository rules.
+- Admin routes require both a valid JWT and an admin role; actions are written to `AdminLog`.
+- Account deletion revokes sessions, removes OAuth/recovery identifiers, clears profile and push-token data and rejects owned uploads.
 
-- Helmet security headers.
-- CORS allowlist.
-- Global validation pipe with whitelist and transform.
-- Rate limits by IP and user.
-- Prisma parameterized queries to prevent SQL injection.
-- WebSocket namespace requires authenticated identity before production launch.
-- Firebase App Check is used as an additional mobile integrity signal.
+## Secrets and client configuration
 
-## Uploads
+Real secrets belong in the deployment platform or EAS secret store, never in Git. `EXPO_PUBLIC_*` values and Firebase mobile configuration are public client identifiers; restrict the Firebase API key to the intended APIs and Apple bundle ID, enforce App Check after testing, and monitor quotas. Service-account JSON, private keys, certificates, provisioning profiles and infrastructure state are ignored by Git and Docker.
 
-- Only approved image MIME types are accepted.
-- Max upload size is 10 MB in v1.
-- S3 keys are generated server-side.
-- Uploaded media starts in a pending/scanned state so moderation and malware scanning can be added before public exposure.
+## Production blockers
 
-## UGC Safety
+- Replace the admin token-entry prototype with a managed admin session, MFA and restricted network access.
+- Verify email delivery and account-recovery flows without returning tokens to clients.
+- Add image decoding, malware scanning and object-storage deletion/lifecycle jobs.
+- Enforce App Check in Firebase Console and route any required telemetry through an authenticated boundary.
+- Add structured audit retention, PII-redacted logs, alerting, backups and restore drills.
+- Review rate limits per endpoint and add distributed enforcement for horizontally scaled deployments.
+- Perform threat modeling, dependency review, SAST/secret scanning and an independent security assessment.
 
-- Users can report profiles, campaigns, messages, and users.
-- Users can block and mute conversations.
-- Admins can shadow ban, suspend, remove content, restore content, and leave admin notes.
-- Every admin action is logged in `AdminLog`.
-
-## App Store Safety
-
-The app must ship with working report, block, support, moderation, and account deletion flows before App Store submission.
+Report a vulnerability privately through the repository owner's GitHub contact. Do not include credentials or personal data in a public issue.

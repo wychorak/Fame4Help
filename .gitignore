@@ -1,19 +1,44 @@
-node_modules
-.expo
-.expo-shared
-.next
-dist
-build
-coverage
-.turbo
-.codex
+# Dependencies and generated output
+node_modules/
+.expo/
+.expo-shared/
+.next/
+dist/
+build/
+coverage/
+.turbo/
+tmp/
+*.tsbuildinfo
+*.log
+
+# Local tooling and editor state
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment files and local overrides
 .env
 .env.*
 !.env.example
-*.log
-*.tsbuildinfo
+*.local
+
+# Mobile signing and service credentials
 GoogleService-Info.plist
 google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
 *.pem
 *.p8
-tmp
+*.p12
+*.key
+*.cer
+*.mobileprovision
+*.keystore
+*.jks
+
+# Infrastructure state
+.terraform/
+*.tfstate
+*.tfstate.*

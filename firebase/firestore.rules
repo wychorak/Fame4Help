@@ -2,28 +2,8 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /app_installations/{installationId} {
-      allow read: if false;
-      allow create, update: if
-        request.resource.data.installationId == installationId &&
-        request.resource.data.keys().hasOnly([
-          'installationId',
-          'userId',
-          'accountType',
-          'pushToken',
-          'appVersion',
-          'buildVersion',
-          'platform',
-          'deviceName',
-          'updatedAt'
-        ]);
-    }
-
-    match /app_events/{eventId} {
-      allow read: if false;
-      allow create: if request.resource.data.keys().hasOnly(['name', 'properties', 'createdAt']);
-    }
-
+    // The app uses its authenticated API as the data boundary. Direct client
+    // access remains disabled until Firebase Auth and App Check are enforced.
     match /{document=**} {
       allow read, write: if false;
     }
